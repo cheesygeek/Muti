@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { register, homeRouteFor, errorMessage, MIN_PASSWORD_LENGTH } from "../src/api/auth";
 import { Field, PasswordField, Button, ErrorBox, LinkText } from "../src/components/ui";
+import { HomeLink } from "../src/components/HomeLink";
 import { colors, spacing } from "../src/theme";
 
 type Role = "borrower" | "lender";
@@ -46,6 +47,7 @@ export default function Register() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <HomeLink />
       <Text style={styles.title}>Creer un compte</Text>
       <Text style={styles.subtitle}>Rejoignez Muti en quelques minutes.</Text>
 

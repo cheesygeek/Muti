@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } fr
 import { useRouter } from "expo-router";
 import { login, homeRouteFor, errorMessage } from "../src/api/auth";
 import { Field, PasswordField, Button, ErrorBox, LinkText } from "../src/components/ui";
+import { HomeLink } from "../src/components/HomeLink";
 import { colors, spacing } from "../src/theme";
 
 export default function Login() {
@@ -32,6 +33,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <HomeLink />
         <Text style={styles.brand}>Muti</Text>
         <Text style={styles.title}>Connexion</Text>
         <Text style={styles.subtitle}>Bon retour sur Muti.</Text>

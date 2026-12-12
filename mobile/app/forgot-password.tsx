@@ -3,6 +3,7 @@ import { Text, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { forgotPassword, errorMessage } from "../src/api/auth";
 import { Field, Button, ErrorBox, InfoBox, LinkText } from "../src/components/ui";
+import { HomeLink } from "../src/components/HomeLink";
 import { colors, spacing } from "../src/theme";
 
 export default function ForgotPassword() {
@@ -31,6 +32,7 @@ export default function ForgotPassword() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <HomeLink />
       <Text style={styles.title}>Mot de passe oublie</Text>
       <Text style={styles.subtitle}>Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</Text>
 
