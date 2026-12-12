@@ -10,7 +10,7 @@ Muti existe sur quatre canaux, tous branches sur le meme serveur :
 
 | Canal | Dossier | Comment |
 |---|---|---|
-| **Site web** | `mobile/` (export web) | servi par le serveur sur `/` |
+| **Site web** | `public/landing.html` + `mobile/` (export web) | page d'accueil sur `/`, app sur `/app` |
 | **App iOS** | `mobile/` | Expo / EAS Build |
 | **App Android** | `mobile/` | Expo / EAS Build |
 | WhatsApp + chat de simulation | `src/bot/`, `public/chat.html` | webhook Twilio + `/chat.html` |
@@ -35,8 +35,10 @@ npm run dev
 
 Le serveur demarre sur `http://localhost:3000` :
 
-- `/` — site web Muti (export web de l'app Expo, voir [Site web et apps mobiles](#site-web-et-apps-mobiles)) ;
-  tant qu'il n'est pas construit, `/` affiche le chat de simulation
+- `/` — page d'accueil Muti ([public/landing.html](public/landing.html) : simulateur de pret,
+  fonctionnement, transparence, FAQ)
+- `/app` — app web Muti (connexion, inscription, prets) : export web de l'app Expo, voir
+  [Site web et apps mobiles](#site-web-et-apps-mobiles) ; sans build web, `/app` renvoie vers le chat de simulation
 - `/chat.html` — chat web imitant WhatsApp (entrer un numero de telephone simule pour demarrer une conversation)
 - `/admin.html` — vue de suivi du pilote (utilisateurs, prets, frais collectes),
   protegee par `ADMIN_USERNAME` / `ADMIN_PASSWORD` (a definir dans `.env`, sinon
@@ -56,7 +58,7 @@ src/
   whatsapp/    utilitaires specifiques au canal WhatsApp (normalisation de numero)
   routes/      endpoints Express (chat web, admin, dev, webhook WhatsApp)
   jobs/        verification periodique des prets en retard
-public/        chat de simulation WhatsApp (chat.html, vanilla JS) + dashboard admin
+public/        page d'accueil (landing.html), chat de simulation WhatsApp (chat.html) + dashboard admin
 mobile/        app Expo : iOS, Android et site web (export dans web-dist/)
 ```
 
@@ -85,7 +87,7 @@ Tout est dans [mobile/](mobile/) (Expo SDK 57, Expo Router). Connexion par OTP S
 (Twilio Verify) puis inscription KYC, demande de pret et remboursement.
 
 ```bash
-# Site web : construit dans web-dist/ puis servi par le serveur sur /
+# App web : construite dans web-dist/ puis servie par le serveur sur /app
 npm run build:web
 npm run build:server && npm start        # http://localhost:3000
 

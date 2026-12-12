@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Muti — Prêts de 30 jours entre particuliers, simples et transparents</title>
+  <meta name="description" content="Muti connecte emprunteurs et prêteurs pour des prêts de 10 000 à 100 000 XOF sur 30 jours. Simulez votre prêt, faites votre demande depuis votre téléphone." />
+  <meta name="theme-color" content="#0B4F3F" />
+  <meta property="og:title" content="Muti — Prêts de 30 jours entre particuliers" />
+  <meta property="og:description" content="De 10 000 à 100 000 XOF, sur 30 jours, avec un coût connu d'avance." />
+  <meta property="og:image" content="/img/muti-logo-512.png" />
+  <link rel="icon" type="image/png" href="/img/muti-logo-512.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/css/landing.css" />
+</head>
+<body>
+
+<!-- Logo réutilisable -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 420 420">
+      <circle cx="210" cy="210" r="196" fill="#0B4F3F"/>
+      <circle cx="210" cy="210" r="178" fill="none" stroke="#E8C15C" stroke-width="12"/>
+      <path d="M 90 150 A 130 130 0 0 1 300 150" fill="none" stroke="#F4D98A" stroke-width="18" stroke-linecap="round"/>
+      <path d="M 60 145 L 92 118 L 108 154 Z" fill="#F4D98A"/>
+      <path d="M 330 270 A 130 130 0 0 1 120 270" fill="none" stroke="#F4D98A" stroke-width="18" stroke-linecap="round"/>
+      <path d="M 360 275 L 328 302 L 312 266 Z" fill="#F4D98A"/>
+      <text x="210" y="252" text-anchor="middle" font-size="124" font-weight="700" fill="#FBEFD1" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif">M</text>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4M4 17h16M6 21h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 6.4A6 6 0 1 1 8 17.5M9 7v4m-1.5-2h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 12l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="warn">Attention ! Un prêt engage et doit être remboursé. Vérifiez votre capacité de remboursement avant de vous engager.</div>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="/" aria-label="Muti — accueil">
+      <svg class="brand-logo"><use href="#logo"/></svg>
+      <span>Muti</span>
+    </a>
+    <nav class="nav-links" aria-label="Navigation principale">
+      <a href="#simulateur">Simulateur</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#transparence">Transparence</a>
+      <a href="#canaux">Applis</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="/app">Se connecter</a>
+      <a class="btn btn-gold" href="/app">Demander un prêt</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true">
+    <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
+    <span class="ring r1"></span><span class="ring r2"></span>
+  </div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="pill"><i></i> Prêts de 30 jours · 10 000 à 100 000 XOF</span>
+      <h1>Un coup de pouce,<br /><em>à portée de téléphone.</em></h1>
+      <p class="lead">Muti met en relation ceux qui ont besoin d'un prêt court et ceux qui souhaitent prêter. Un coût connu d'avance, un remboursement à 30 jours, un rappel avant l'échéance.</p>
+      <div class="hero-actions">
+        <a class="btn btn-gold btn-lg" href="/app">Demander un prêt</a>
+        <a class="btn btn-outline-light btn-lg" href="#comment">Devenir prêteur</a>
+      </div>
+      <ul class="hero-points">
+        <li><svg><use href="#i-check"/></svg> Inscription par SMS</li>
+        <li><svg><use href="#i-check"/></svg> Coût affiché avant de valider</li>
+        <li><svg><use href="#i-check"/></svg> Sur web, iOS, Android et WhatsApp</li>
+      </ul>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="ps-head">Muti</div>
+          <div class="ps-body">
+            <div class="ps-hello">Bonjour Awa 👋</div>
+            <div class="ps-btn">Demander un prêt</div>
+            <div class="ps-title">Vos prêts</div>
+            <div class="ps-card">
+              <div class="ps-row"><b>50 000 XOF</b><span class="ps-tag">Actif</span></div>
+              <div class="ps-meta">Échéance : dans 12 jours</div>
+              <div class="ps-meta">À rembourser : 50 950 XOF</div>
+              <div class="ps-pay">Rembourser</div>
+            </div>
+            <div class="ps-card ps-card-dim">
+              <div class="ps-row"><b>20 000 XOF</b><span class="ps-tag ps-tag-ok">Remboursé</span></div>
+              <div class="ps-meta">Mois dernier</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chip chip-a"><span class="chip-ico ok"><svg><use href="#i-check"/></svg></span><div><b>Prêt financé</b><small>50 000 XOF reçus</small></div></div>
+      <div class="chip chip-b"><span class="chip-ico gold"><svg><use href="#i-bell"/></svg></span><div><b>Rappel J-2</b><small>Échéance dans 2 jours</small></div></div>
+      <div class="chip chip-c"><span class="chip-ico"><svg><use href="#i-shield"/></svg></span><div><b>Identité vérifiée</b><small>KYC complété</small></div></div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 240 100, 480 0, 720 40 S 1200 90, 1440 30 L1440 90 L0 90Z" fill="#FBF8F0"/></svg>
+</section>
+
+<!-- SIMULATEUR -->
+<section class="sim-section" id="simulateur">
+  <div class="wrap">
+    <div class="sim reveal">
+      <div class="sim-left">
+        <span class="kicker">Simulateur</span>
+        <h2>Simulez votre prêt</h2>
+        <p class="muted">Gratuit et sans engagement. Faites glisser pour choisir le montant.</p>
+
+        <label class="sim-label" for="amount">Votre montant</label>
+        <div class="sim-amount"><output id="amountOut">50 000</output><span>XOF</span></div>
+        <input id="amount" class="range" type="range" min="10000" max="100000" step="5000" value="50000" aria-label="Montant du prêt en XOF" />
+        <div class="range-scale"><span>10 000</span><span>100 000</span></div>
+
+        <div class="presets" role="group" aria-label="Montants rapides">
+          <button type="button" data-v="10000">10 000</button>
+          <button type="button" data-v="25000">25 000</button>
+          <button type="button" data-v="50000" class="on">50 000</button>
+          <button type="button" data-v="75000">75 000</button>
+          <button type="button" data-v="100000">100 000</button>
+        </div>
+      </div>
+
+      <div class="sim-right">
+        <div class="sim-row"><span>Vous recevez</span><b id="rGet">50 000 XOF</b></div>
+        <div class="sim-row"><span>Intérêt (1,9 % sur 30 jours)</span><b id="rInt">950 XOF</b></div>
+        <div class="sim-row"><span>Durée</span><b>30 jours</b></div>
+        <div class="sim-row"><span>À rembourser le</span><b id="rDue">—</b></div>
+        <div class="sim-total"><span>Total à rembourser</span><b id="rTot">50 950 XOF</b></div>
+        <a class="btn btn-green btn-block" href="/app">Demander ce prêt</a>
+        <p class="legal-mini">Exemple : 50 000 XOF empruntés pour 30 jours → intérêt de 950 XOF (1,9 %), soit 50 950 XOF à rembourser en une fois, sans frais de dossier. Un retard de remboursement peut entraîner des frais. Sous réserve d'acceptation du dossier et de la disponibilité d'un prêteur.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TROIS PILIERS -->
+<section class="pillars">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Une solution simple</span>
+      <h2>Empruntez. Prêtez. Remboursez.</h2>
+      <p class="muted">Un seul parcours, du premier SMS au dernier remboursement.</p>
+    </div>
+    <div class="cards3">
+      <article class="card lift reveal">
+        <span class="ico"><svg><use href="#i-hand"/></svg></span>
+        <h3>Empruntez</h3>
+        <p>Demandez entre 10 000 et 100 000 XOF depuis votre téléphone. Le coût total est affiché avant que vous ne validiez.</p>
+        <a class="more" href="/app">Faire une demande →</a>
+      </article>
+      <article class="card lift reveal d1">
+        <span class="ico gold"><svg><use href="#i-coins"/></svg></span>
+        <h3>Prêtez</h3>
+        <p>Parcourez les demandes et financez celles de votre choix. Vous recevez la moitié des intérêts versés par l'emprunteur.</p>
+        <a class="more" href="#comment">Voir comment →</a>
+      </article>
+      <article class="card lift reveal d2">
+        <span class="ico"><svg><use href="#i-loop"/></svg></span>
+        <h3>Remboursez</h3>
+        <p>Un seul remboursement à 30 jours, avec un rappel automatique deux jours avant l'échéance. Pas de mauvaise surprise.</p>
+        <a class="more" href="#faq">Questions fréquentes →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>30 jours</span><span>10 000 – 100 000 XOF</span><span>Coût connu d'avance</span><span>Rappel avant échéance</span><span>Fonds de réserve mutualisé</span><span>100 % mobile</span>
+    <span>30 jours</span><span>10 000 – 100 000 XOF</span><span>Coût connu d'avance</span><span>Rappel avant échéance</span><span>Fonds de réserve mutualisé</span><span>100 % mobile</span>
+  </div>
+</div>
+
+<!-- COMMENT ÇA MARCHE -->
+<section class="how" id="comment">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Pas à pas</span>
+      <h2>Comment ça marche</h2>
+    </div>
+    <div class="tabs reveal" role="tablist" aria-label="Choisir un parcours">
+      <button role="tab" aria-selected="true" data-tab="borrower">Je veux emprunter</button>
+      <button role="tab" aria-selected="false" data-tab="lender">Je veux prêter</button>
+    </div>
+
+    <ol class="steps" data-panel="borrower">
+      <li class="reveal"><span class="num">1</span><h3>Créez votre compte</h3><p>Entrez votre numéro de téléphone et validez le code reçu par SMS.</p></li>
+      <li class="reveal d1"><span class="num">2</span><h3>Vérifiez votre identité</h3><p>Ajoutez une photo de votre pièce d'identité et de votre contrat de travail.</p></li>
+      <li class="reveal d2"><span class="num">3</span><h3>Faites votre demande</h3><p>Choisissez un montant entre 10 000 et 100 000 XOF pendant la période d'emprunt, du 25 au 5 du mois suivant.</p></li>
+      <li class="reveal d3"><span class="num">4</span><h3>Remboursez à 30 jours</h3><p>Un seul paiement à l'échéance. Nous vous prévenons deux jours avant.</p></li>
+    </ol>
+
+    <ol class="steps" data-panel="lender" hidden>
+      <li class="reveal"><span class="num">1</span><h3>Choisissez « Prêter »</h3><p>Démarrez la conversation Muti sur WhatsApp et sélectionnez le rôle de prêteur.</p></li>
+      <li class="reveal d1"><span class="num">2</span><h3>Vérifiez votre identité</h3><p>Envoyez une photo de votre pièce d'identité pour finaliser votre inscription.</p></li>
+      <li class="reveal d2"><span class="num">3</span><h3>Financez une demande</h3><p>Parcourez les demandes en attente et financez celles qui vous conviennent.</p></li>
+      <li class="reveal d3"><span class="num">4</span><h3>Récupérez capital + intérêts</h3><p>À l'échéance, vous récupérez votre capital et la moitié des intérêts payés.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- TRANSPARENCE -->
+<section class="trans" id="transparence">
+  <div class="wrap trans-grid">
+    <div class="reveal">
+      <span class="kicker light">Transparence</span>
+      <h2>Où va l'intérêt ?</h2>
+      <p class="lead-sm">L'emprunteur paie 1,9 % d'intérêt pour 30 jours. Cet intérêt est réparti de façon claire entre trois parts.</p>
+      <ul class="legend">
+        <li><i style="background:#E8C15C"></i><div><b>50 % au prêteur</b><small>La récompense de celui qui finance.</small></div></li>
+        <li><i style="background:#7BC4A8"></i><div><b>30 % à Muti</b><small>Fait fonctionner la plateforme.</small></div></li>
+        <li><i style="background:#2E7D67"></i><div><b>20 % au fonds de réserve</b><small>Un fonds mutualisé pour absorber les impayés.</small></div></li>
+      </ul>
+    </div>
+    <div class="donut-wrap reveal d1">
+      <div class="donut" role="img" aria-label="Répartition de l'intérêt : 50 % prêteur, 30 % Muti, 20 % fonds de réserve">
+        <div class="donut-hole"><b>1,9 %</b><small>par mois</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CANAUX -->
+<section class="channels" id="canaux">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Muti partout</span>
+      <h2>Sur le support qui vous convient</h2>
+      <p class="muted">Un seul compte, le même suivi, quel que soit l'écran.</p>
+    </div>
+    <div class="cards4">
+      <article class="card lift channel reveal">
+        <span class="ico"><svg><use href="#i-globe"/></svg></span>
+        <h3>Site web</h3>
+        <p>Connectez-vous depuis n'importe quel navigateur.</p>
+        <a class="btn btn-green btn-sm" href="/app">Ouvrir Muti</a>
+      </article>
+      <article class="card lift channel reveal d1">
+        <span class="ico"><svg><use href="#i-phone"/></svg></span>
+        <h3>App iOS</h3>
+        <p>L'application pour iPhone et iPad.</p>
+        <span class="soon">Bientôt sur l'App Store</span>
+      </article>
+      <article class="card lift channel reveal d2">
+        <span class="ico"><svg><use href="#i-phone"/></svg></span>
+        <h3>App Android</h3>
+        <p>L'application pour smartphone Android.</p>
+        <span class="soon">Bientôt sur Google Play</span>
+      </article>
+      <article class="card lift channel reveal d3">
+        <span class="ico gold"><svg><use href="#i-chat"/></svg></span>
+        <h3>WhatsApp</h3>
+        <p>Discutez avec Muti, emprunteurs comme prêteurs. Phase pilote.</p>
+        <a class="btn btn-outline btn-sm" href="/chat.html">Essayer le chat</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- LISTES À COCHES -->
+<section class="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Ce que vous obtenez</span>
+      <h2>Pensé pour le quotidien</h2>
+    </div>
+    <div class="cards4 feat">
+      <article class="reveal">
+        <h3>Pour emprunter</h3>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>De 10 000 à 100 000 XOF</li>
+          <li><svg><use href="#i-check"/></svg>30 jours, un seul remboursement</li>
+          <li><svg><use href="#i-check"/></svg>Coût affiché avant validation</li>
+        </ul>
+      </article>
+      <article class="reveal d1">
+        <h3>Pour prêter</h3>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Vous choisissez qui financer</li>
+          <li><svg><use href="#i-check"/></svg>50 % des intérêts versés</li>
+          <li><svg><use href="#i-check"/></svg>Fonds de réserve mutualisé</li>
+        </ul>
+      </article>
+      <article class="reveal d2">
+        <h3>Sécurité</h3>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Connexion par code SMS</li>
+          <li><svg><use href="#i-check"/></svg>Documents d'identité protégés</li>
+          <li><svg><use href="#i-check"/></svg>Accès équipe sécurisé</li>
+        </ul>
+      </article>
+      <article class="reveal d3">
+        <h3>Suivi</h3>
+        <ul>
+          <li><svg><use href="#i-check"/></svg>Statut de chaque prêt en direct</li>
+          <li><svg><use href="#i-check"/></svg>Rappel avant l'échéance</li>
+          <li><svg><use href="#i-check"/></svg>Remboursement en un geste</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="wrap narrow">
+    <div class="section-head reveal">
+      <span class="kicker">Questions fréquentes</span>
+      <h2>Vous vous demandez…</h2>
+    </div>
+    <div class="acc reveal">
+      <details open>
+        <summary>Combien coûte un prêt Muti ?<svg><use href="#i-chev"/></svg></summary>
+        <p>L'emprunteur paie un intérêt de 1,9 % du montant pour les 30 jours, par exemple 950 XOF pour 50 000 XOF empruntés. Le total à rembourser est affiché avant que vous ne validiez votre demande.</p>
+      </details>
+      <details>
+        <summary>Quand puis-je faire une demande ?<svg><use href="#i-chev"/></svg></summary>
+        <p>Les demandes sont ouvertes du 25 de chaque mois jusqu'au 5 du mois suivant. En dehors de cette période, le bouton de demande est désactivé et l'application vous indique la prochaine ouverture.</p>
+      </details>
+      <details>
+        <summary>Quels documents dois-je fournir ?<svg><use href="#i-chev"/></svg></summary>
+        <p>Pour emprunter : une photo de votre pièce d'identité et de votre contrat de travail. Pour prêter : une photo de votre pièce d'identité.</p>
+      </details>
+      <details>
+        <summary>Que se passe-t-il si je rembourse en retard ?<svg><use href="#i-chev"/></svg></summary>
+        <p>Le prêt passe en statut « en retard » et des frais de retard peuvent s'appliquer. Nous vous envoyons un rappel deux jours avant l'échéance pour vous aider à l'éviter.</p>
+      </details>
+      <details>
+        <summary>Mes documents sont-ils en sécurité ?<svg><use href="#i-chev"/></svg></summary>
+        <p>Vos documents sont stockés sur nos serveurs et ne sont consultables que par l'équipe Muti, derrière un accès protégé par identifiants. La connexion à votre compte se fait par un code reçu par SMS.</p>
+      </details>
+      <details>
+        <summary>Où télécharger l'application ?<svg><use href="#i-chev"/></svg></summary>
+        <p>Les applications iOS et Android arrivent prochainement sur l'App Store et Google Play. En attendant, vous pouvez utiliser Muti depuis ce site, ou via WhatsApp pendant la phase pilote.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section class="cta">
+  <div class="wrap cta-inner reveal">
+    <div>
+      <h2>Prêt à démarrer&nbsp;?</h2>
+      <p>Créez votre compte en quelques minutes avec votre numéro de téléphone.</p>
+    </div>
+    <a class="btn btn-gold btn-lg" href="/app">Commencer avec Muti</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <a class="brand" href="/"><svg class="brand-logo"><use href="#logo"/></svg><span>Muti</span></a>
+      <p>Prêts de 30 jours entre particuliers, en Côte d'Ivoire.</p>
+    </div>
+    <nav class="foot-links" aria-label="Pied de page">
+      <a href="#simulateur">Simulateur</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#faq">FAQ</a>
+      <a href="/app">Se connecter</a>
+    </nav>
+  </div>
+  <div class="wrap foot-legal">
+    <p><b>Attention ! Un prêt engage et doit être remboursé.</b> Vérifiez votre capacité de remboursement avant de vous engager.</p>
+    <p>Muti est actuellement en phase pilote. Les montants affichés sont indicatifs ; l'octroi d'un prêt dépend de l'acceptation du dossier et de la disponibilité d'un prêteur.</p>
+    <p class="copy">© <span id="year">2026</span> Muti</p>
+  </div>
+</footer>
+
+<a class="fab" href="#faq" aria-label="Aller à la FAQ"><svg><use href="#i-chat"/></svg><span>FAQ</span></a>
+
+<script src="/js/landing.js"></script>
+</body>
+</html>

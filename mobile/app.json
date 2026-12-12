@@ -39,6 +39,9 @@
     ],
     "extra": {
       "apiBaseUrl": "https://soutraly-production.up.railway.app"
+    },
+    "experiments": {
+      "baseUrl": "/app"
     }
   }
 }

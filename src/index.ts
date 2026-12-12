@@ -25,16 +25,22 @@ app.use(express.urlencoded({ extended: false }));
 // fichiers statiques repondraient avant que ce middleware ne s'execute.
 app.use(["/admin.html", "/api/admin"], adminAuth);
 
-// Site web Muti : export statique de l'app Expo (mobile/, `npm run build:web`).
-// Il partage le code de l'app iOS/Android. Absent en dev tant qu'il n'est pas
-// construit : "/" retombe alors sur le chat de simulation WhatsApp.
+// Page d'accueil Muti (statique) sur "/", declaree avant express.static.
+const publicDir = join(__dirname, "..", "public");
+app.get("/", (_req, res) => {
+  res.sendFile(join(publicDir, "landing.html"));
+});
+
+// App web Muti : export statique de l'app Expo (mobile/, `npm run build:web`),
+// servie sous /app (experiments.baseUrl dans mobile/app.json). Elle partage le
+// code des apps iOS/Android. Absente en dev tant qu'elle n'est pas construite.
 const webDist = join(__dirname, "..", "web-dist");
 const hasWebApp = existsSync(join(webDist, "index.html"));
 if (hasWebApp) {
-  app.use(express.static(webDist));
+  app.use("/app", express.static(webDist));
 }
 
-app.use(express.static(join(__dirname, "..", "public")));
+app.use(express.static(publicDir));
 
 app.use("/api/chat", chatRouter);
 app.use("/api/admin", adminRouter);
@@ -43,14 +49,12 @@ app.use("/webhook/whatsapp", whatsappRouter);
 app.use("/api/mobile/auth", mobileAuthRouter);
 app.use("/api/mobile", mobileApiRouter);
 
-// Application a page unique : toute autre URL GET (ex: /login, /home) renvoie
-// index.html, le routeur cote client prend le relais. Doit rester apres les
-// routes API/webhook pour ne pas les masquer.
-app.get(/^\/(?!api\/|webhook\/).*/, (req, res, next) => {
-  if (!req.accepts("html")) return next();
+// Application a page unique sous /app : toute URL /app/... (ex: /app/login)
+// renvoie index.html, le routeur cote client prend le relais. Sans build web,
+// on renvoie vers le chat de simulation.
+app.get(/^\/app(\/.*)?$/, (_req, res) => {
   if (hasWebApp) return res.sendFile(join(webDist, "index.html"));
-  if (req.path === "/") return res.sendFile(join(__dirname, "..", "public", "chat.html"));
-  next();
+  res.redirect("/chat.html");
 });
 
 startLateLoanCheckJob();
