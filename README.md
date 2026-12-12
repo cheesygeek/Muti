@@ -225,12 +225,16 @@ curl -X POST https://<domaine>/webhook/whatsapp -d "From=whatsapp:+225...&Body=t
 ## Logo
 
 > **Renommage Soutraly → Muti** : le code, l'UI, les messages du bot et le logo
-> (monogramme « M ») sont renommes. Restent a faire cote plateformes : renommer le
-> depot GitHub (`cheesygeek/Soutraly`) et le service Railway (l'URL
-> `soutraly-production.up.railway.app` est conservee dans `mobile/app.json` et
-> `.env.example` tant qu'elle n'est pas changee). Sur un deploiement existant, la
-> variable `DB_PATH=/data/soutraly.db` continue de fonctionner ; seul le defaut local
-> est devenu `./data/muti.db`.
+> (monogramme « M ») sont renommes. Le site est servi sur **https://www.muti-pay.com**
+> (domaine GoDaddy, CNAME `www` vers Railway) ; l'ancienne adresse
+> `soutraly-production.up.railway.app` reste active en parallele. Le depot GitHub
+> (`cheesygeek/Soutraly`) et le nom du service Railway n'ont pas encore ete renommes.
+> Sur un deploiement existant, la variable `DB_PATH=/data/soutraly.db` continue de
+> fonctionner ; seul le defaut local est devenu `./data/muti.db`.
+>
+> **Webhook WhatsApp** : la signature Twilio est validee avec `PUBLIC_BASE_URL` + le
+> chemin. Si l'URL du webhook change dans Twilio (ex: vers `www.muti-pay.com`),
+> `PUBLIC_BASE_URL` doit changer en meme temps, sinon tous les messages recoivent un 403.
 
 Le logo est dans [branding/muti-logo.png](branding/muti-logo.png) (1280×1280,
 source editable dans [branding/logo-source.html](branding/logo-source.html), regenerable

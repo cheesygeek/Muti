@@ -38,7 +38,7 @@
       ]
     ],
     "extra": {
-      "apiBaseUrl": "https://soutraly-production.up.railway.app"
+      "apiBaseUrl": "https://www.muti-pay.com"
     },
     "experiments": {
       "baseUrl": "/app"

@@ -15,7 +15,7 @@ export const API_BASE_URL =
   Platform.OS === "web"
     ? ""
     : (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ??
-      "https://soutraly-production.up.railway.app";
+      "https://www.muti-pay.com";
 
 // SecureStore n'existe pas sur le web : on y utilise localStorage.
 const isWeb = Platform.OS === "web";
