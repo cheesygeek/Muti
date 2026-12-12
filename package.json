@@ -2,7 +2,7 @@
   "name": "muti-prototype",
   "version": "0.1.0",
   "private": true,
-  "description": "Muti - plateforme de micro-credit P2P : API + site web + apps iOS/Android (Expo) + chat de simulation WhatsApp",
+  "description": "Muti - plateforme de micro-credit P2P : API + site web + apps iOS/Android (Expo)",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -16,14 +16,18 @@
     "build:server": "tsc && cp src/db/schema.sql dist/db/schema.sql"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "better-sqlite3": "^11.3.0",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.6",
+    "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
     "twilio": "^5.13.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.11",
     "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.2.0",
     "@types/node": "^22.5.4",
     "tsx": "^4.19.0",

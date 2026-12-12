@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { resolve } from "node:path";
-import { listUsers, getUserById } from "../db/queries/users.js";
+import { listUsers, getUserById, publicUser } from "../db/queries/users.js";
 import { listAllLoans, getLoanById } from "../db/queries/loans.js";
 import { getFundingByLoanId } from "../db/queries/fundings.js";
 import { sumFeesCollected, sumPlatformRevenue, sumReserveFund } from "../db/queries/ledger.js";
@@ -33,7 +33,7 @@ adminRouter.get("/overview", (_req, res) => {
     total_reserve_fund: sumReserveFund(),
   };
 
-  res.json({ users, loans, summary });
+  res.json({ users: users.map(publicUser), loans, summary });
 });
 
 // Le nom de fichier vient toujours de la base (genere par kycStorage a la

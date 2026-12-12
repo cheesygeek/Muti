@@ -7,6 +7,11 @@ function fmtXOF(n) {
   return n.toLocaleString("fr-FR") + " XOF";
 }
 
+// Les noms viennent des utilisateurs : toujours echapper avant d'injecter en HTML.
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
 function fmtDate(s) {
   if (!s) return "—";
   return s.replace("T", " ").slice(0, 16);
@@ -48,8 +53,9 @@ async function loadOverview() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${u.id}</td>
-      <td>${u.name ?? "—"}</td>
-      <td>${u.phone_number}</td>
+      <td>${esc(u.name) || "—"}</td>
+      <td>${esc(u.email) || "—"}${u.email && !u.email_verified_at ? " (non verifie)" : ""}</td>
+      <td>${esc(u.phone_number)}</td>
       <td>${u.role ?? "—"}</td>
       <td>${u.kyc_status}</td>
       <td>${kycLinks(u)}</td>
@@ -63,8 +69,8 @@ async function loadOverview() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${l.id}</td>
-      <td>${l.borrower_name ?? "—"}</td>
-      <td>${l.lender_name ?? "—"}</td>
+      <td>${esc(l.borrower_name) || "—"}</td>
+      <td>${esc(l.lender_name) || "—"}</td>
       <td>${fmtXOF(l.amount)}</td>
       <td><span class="status-pill status-${l.status}">${l.status}</span></td>
       <td>${fmtDate(l.requested_at)}</td>

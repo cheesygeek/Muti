@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { migrate } from "./db/migrate.js";
 import { adminRouter } from "./routes/admin.js";
 import { devRouter } from "./routes/dev.js";
-import { mobileAuthRouter } from "./routes/mobileAuth.js";
+import { authRouter } from "./routes/auth.js";
 import { mobileApiRouter } from "./routes/mobileApi.js";
 import { adminAuth } from "./middleware/adminAuth.js";
 import { startLateLoanCheckJob } from "./jobs/lateLoanCheck.js";
@@ -16,6 +16,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 migrate();
 
 const app = express();
+// Derriere le proxy Railway : necessaire pour que la limitation de debit voie la vraie IP.
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -42,7 +44,7 @@ app.use(express.static(publicDir));
 
 app.use("/api/admin", adminRouter);
 app.use("/api/dev", devRouter);
-app.use("/api/mobile/auth", mobileAuthRouter);
+app.use("/api/auth", authRouter);
 app.use("/api/mobile", mobileApiRouter);
 
 // Application a page unique sous /app : toute URL /app/... (ex: /app/login)

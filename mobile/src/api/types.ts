@@ -2,10 +2,14 @@
 
 export interface User {
   id: number;
+  email: string | null;
+  email_verified_at: string | null;
+  first_name: string | null;
+  last_name: string | null;
   phone_number: string;
   name: string | null;
   role: "borrower" | "lender" | null;
-  kyc_status: string;
+  kyc_status: "pending" | "submitted" | "verified" | "rejected";
   created_at: string;
 }
 
@@ -32,10 +36,11 @@ export interface LoanWindowStatus {
   closeDay: number;
 }
 
-export interface VerifyOtpResponse {
-  token: string;
-  isRegistered: boolean;
-  user: User | null;
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: number;
+  user: User;
 }
 
 export interface LenderRequest {

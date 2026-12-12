@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, RefreshControl } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
-import { apiGet, apiPost, clearToken } from "../src/api/client";
+import { apiGet, apiPost } from "../src/api/client";
+import { logout as signOut } from "../src/api/auth";
+import { EmailBanner } from "../src/components/EmailBanner";
 import type { User, Loan, LoanWindowStatus } from "../src/api/types";
 import { colors, spacing } from "../src/theme";
 import { formatXOF, STATUS_LABELS, daysUntil } from "../src/format";
@@ -35,7 +37,6 @@ export default function Home() {
       setLoans(l);
       setWindowStatus(w);
     } catch {
-      await clearToken();
       router.replace("/login");
     } finally {
       setLoading(false);
@@ -61,7 +62,7 @@ export default function Home() {
   }
 
   async function logout() {
-    await clearToken();
+    await signOut();
     router.replace("/login");
   }
 
@@ -87,7 +88,8 @@ export default function Home() {
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
-      <Text style={styles.greeting}>Bonjour {user?.name ?? ""}</Text>
+      <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
+      <EmailBanner verified={Boolean(user?.email_verified_at)} />
 
       {alertLoan ? (
         <View style={styles.alert}>
@@ -152,7 +154,10 @@ export default function Home() {
         ))
       )}
 
-      <Pressable style={styles.logoutButton} onPress={logout}>
+      <Pressable style={styles.logoutButton} onPress={() => router.push("/change-password")}>
+        <Text style={styles.logoutText}>Changer le mot de passe</Text>
+      </Pressable>
+      <Pressable style={[styles.logoutButton, { marginTop: spacing.md }]} onPress={logout}>
         <Text style={styles.logoutText}>Se deconnecter</Text>
       </Pressable>
     </ScrollView>

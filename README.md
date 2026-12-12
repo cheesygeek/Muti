@@ -54,7 +54,7 @@ src/
   notifications/ envoi de SMS (Twilio) et de notifications push (Expo)
   storage/     stockage des documents KYC
   services/    logique metier : demande de pret, financement, remboursement, retards
-  routes/      endpoints Express (API mobile/web, authentification OTP, admin, dev)
+  routes/      endpoints Express (API mobile/web, authentification, admin, dev)
   jobs/        verification periodique des prets en retard
 public/        page d'accueil (landing.html) + dashboard admin
 mobile/        app Expo : iOS, Android et site web (export dans web-dist/)
@@ -84,8 +84,8 @@ mobile/        app Expo : iOS, Android et site web (export dans web-dist/)
 
 ## Site web et apps mobiles
 
-Tout est dans [mobile/](mobile/) (Expo SDK 57, Expo Router). Connexion par OTP SMS
-(Twilio Verify), inscription KYC en tant qu'emprunteur ou preteur, puis :
+Tout est dans [mobile/](mobile/) (Expo SDK 57, Expo Router). Compte par e-mail + mot de
+passe (comme Bara-kah), puis envoi des documents KYC, en tant qu'emprunteur ou preteur :
 emprunteur = demande de pret et remboursement ; preteur = demandes ouvertes,
 financement et suivi des prets finances.
 
@@ -131,6 +131,32 @@ curl -X POST http://localhost:3000/api/dev/loans/<ID>/backdate -H "Content-Type:
 curl -X POST http://localhost:3000/api/dev/run-late-check
 ```
 
+## Connexion et comptes
+
+Meme principe que Bara-kah : **e-mail + mot de passe** (12 caracteres minimum), plus
+prenom, nom, numero de telephone (rappels SMS, non verifie) et profil emprunteur ou
+preteur. Dans [src/routes/auth.ts](src/routes/auth.ts) :
+
+- inscription, connexion, deconnexion, mot de passe oublie / reinitialisation par
+  e-mail (lien valable 1 h), changement de mot de passe, confirmation d'e-mail
+  (lien valable 24 h, non bloquante : simple bandeau tant qu'elle n'est pas faite) ;
+- session = jeton d'acces JWT de 2 h + jeton de rafraichissement de 30 jours,
+  a rotation (un jeton rejoue revoque toute la session) ; mots de passe hashes
+  (bcrypt), jetons e-mail stockes sous forme de hash ; limitation de debit par IP ;
+- apres l'inscription, l'utilisateur envoie ses documents KYC
+  (`POST /api/mobile/kyc`) ; demander ou financer un pret exige ce dossier ;
+- e-mails envoyes via **Resend** depuis `noreply@muti-pay.com` : creer un compte
+  Resend, y ajouter le domaine `muti-pay.com` (entrees DNS a creer chez GoDaddy)
+  puis definir `RESEND_API_KEY` sur Railway. Sans cle, le contenu des e-mails est
+  ecrit dans les logs du serveur ;
+- `JWT_SECRET` (32 caracteres minimum) est optionnel : sans lui, un secret aleatoire
+  est genere une fois et conserve a cote de la base (`jwt-secret`, sur le volume).
+
+**Anciens comptes** : ceux crees avant ce changement (numero de telephone seul) n'ont
+ni e-mail ni mot de passe et ne peuvent plus se connecter. Au demarrage, leur numero
+est mis de cote (`legacy:<id>:<numero>`) pour pouvoir etre reutilise ; rien n'est
+supprime (prets, documents, historique restent visibles dans l'admin).
+
 ## Rappel automatique avant echeance
 
 Un job ([src/jobs/loanReminderJob.ts](src/jobs/loanReminderJob.ts), verifie toutes
@@ -166,16 +192,17 @@ curl -X POST http://localhost:3000/api/dev/run-reminder-check
    SQLite et des documents KYC entre les redeploiements).
 3. Variables d'environnement du service :
    - `DB_PATH=/data/muti.db`
-   - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`
-     (connexion par code SMS)
-   - `TWILIO_SMS_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` (SMS de rappel, optionnel)
+   - `RESEND_API_KEY` (e-mails de verification et de mot de passe oublie) et, si
+     besoin, `EMAIL_FROM` ; `JWT_SECRET` optionnel (voir [Connexion et comptes](#connexion-et-comptes))
+   - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_SMS_FROM` ou
+     `TWILIO_MESSAGING_SERVICE_SID` (SMS de rappel, optionnel)
    - `ADMIN_USERNAME` / `ADMIN_PASSWORD` (protegent `/admin.html`, qui donne acces
      a de vrais documents d'identite)
    - `PORT` : injecte automatiquement par Railway.
 4. Railway detecte `npm run build` puis `npm start` (Nixpacks).
 
-Les anciennes variables `TWILIO_WHATSAPP_FROM` et `PUBLIC_BASE_URL` ne sont plus
-utilisees et peuvent etre supprimees ; le webhook WhatsApp configure dans la Console
+Les anciennes variables `TWILIO_WHATSAPP_FROM`, `PUBLIC_BASE_URL` et
+`TWILIO_VERIFY_SERVICE_SID` ne sont plus utilisees et peuvent etre supprimees ; le webhook WhatsApp configure dans la Console
 Twilio (Sandbox) peut etre retire.
 
 ## Logo

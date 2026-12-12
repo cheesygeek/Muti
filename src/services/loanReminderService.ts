@@ -6,6 +6,7 @@ import { getAmountDue } from "./repaymentService.js";
 import { formatXOF } from "../lib/format.js";
 import { REMINDER_DAYS_BEFORE_DUE } from "../config/loanRules.js";
 import { APP_URL } from "../config/twilio.js";
+import { isValidE164 } from "../lib/phone.js";
 
 // Rappel avant echeance, sur deux canaux : notification push (si l'app est
 // installee et les notifications autorisees) et SMS (si un expediteur Twilio
@@ -49,7 +50,8 @@ export async function runLoanReminderCheck(): Promise<{
     }
 
     // SMS (ASCII uniquement : evite l'encodage UCS-2, plus cher et plus court)
-    if (isSmsConfigured()) {
+    // Les anciens comptes archives ont un numero prefixe "legacy:" : pas de SMS.
+    if (isSmsConfigured() && isValidE164(borrower.phone_number)) {
       attempted = true;
       const body =
         `Muti : votre pret #${loan.id} arrive a echeance le ${dueDate}. ` +

@@ -1,9 +1,8 @@
 import { Router } from "express";
 import multer from "multer";
-import { mobileAuth, requireRegisteredUser } from "../middleware/mobileAuth.js";
+import { requireAuth, requireKyc } from "../middleware/auth.js";
 import { requireRole } from "../middleware/requireRole.js";
-import { bindAuthTokenToUser } from "../db/queries/authTokens.js";
-import { createUser, getUserByPhone, getUserById, type Role } from "../db/queries/users.js";
+import { publicUser, saveKycDocuments } from "../db/queries/users.js";
 import { savePushToken } from "../db/queries/pushTokens.js";
 import { isAllowedContentType, saveMediaBuffer, MAX_MEDIA_BYTES } from "../storage/kycStorage.js";
 import {
@@ -23,7 +22,7 @@ import { sendPushToUser } from "../notifications/push.js";
 import { formatXOF } from "../lib/format.js";
 
 export const mobileApiRouter = Router();
-mobileApiRouter.use(mobileAuth);
+mobileApiRouter.use(requireAuth);
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_MEDIA_BYTES } });
 
@@ -42,63 +41,47 @@ function notify(userId: number, title: string, body: string, data: Record<string
   );
 }
 
-// ---------------------------------------------------------------- Inscription
+// ------------------------------------------------------------ Documents d'identite (KYC)
 
+// Etape qui suit la creation du compte : piece d'identite pour tous, contrat de
+// travail en plus pour les emprunteurs.
 mobileApiRouter.post(
-  "/register",
+  "/kyc",
   upload.fields([
     { name: "idDocument", maxCount: 1 },
     { name: "contractDocument", maxCount: 1 },
   ]),
   (req, res) => {
-    const phone = req.mobileAuth!.phoneNumber;
-    if (getUserByPhone(phone)) {
-      res.status(409).json({ error: "Ce numero est deja inscrit." });
+    const user = req.auth!.user;
+    if (user.kyc_status === "verified") {
+      res.status(409).json({ error: "Vos documents ont deja ete envoyes." });
       return;
     }
-
-    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
-    const role: Role | null =
-      req.body?.role === "lender" ? "lender" : req.body?.role === "borrower" ? "borrower" : null;
     const files = req.files as Record<string, Express.Multer.File[]> | undefined;
     const idFile = extractFile(files, "idDocument");
     const contractFile = extractFile(files, "contractDocument");
 
-    if (!role) {
-      res.status(400).json({ error: "Merci de choisir un profil : emprunteur ou preteur." });
-      return;
-    }
-    if (!name) {
-      res.status(400).json({ error: "Le nom complet est requis." });
-      return;
-    }
     if (!idFile || !isAllowedContentType(idFile.mimetype)) {
       res.status(400).json({ error: "Piece d'identite manquante ou format non supporte (JPEG/PNG/PDF)." });
       return;
     }
     // Le contrat de travail n'est demande qu'aux emprunteurs.
-    if (role === "borrower" && (!contractFile || !isAllowedContentType(contractFile.mimetype))) {
+    if (user.role === "borrower" && (!contractFile || !isAllowedContentType(contractFile.mimetype))) {
       res.status(400).json({ error: "Contrat de travail manquant ou format non supporte (JPEG/PNG/PDF)." });
       return;
     }
 
     const idMedia = saveMediaBuffer(idFile.buffer, idFile.mimetype);
     const contractMedia =
-      role === "borrower" && contractFile ? saveMediaBuffer(contractFile.buffer, contractFile.mimetype) : null;
+      user.role === "borrower" && contractFile ? saveMediaBuffer(contractFile.buffer, contractFile.mimetype) : null;
 
-    const user = createUser({
-      phone,
-      name,
-      role,
-      kycIdMediaFilename: idMedia.filename,
-      kycIdMediaContentType: idMedia.contentType,
-      kycContractMediaFilename: contractMedia?.filename,
-      kycContractMediaContentType: contractMedia?.contentType,
+    const updated = saveKycDocuments(user.id, {
+      idFilename: idMedia.filename,
+      idContentType: idMedia.contentType,
+      contractFilename: contractMedia?.filename,
+      contractContentType: contractMedia?.contentType,
     });
-
-    bindAuthTokenToUser(req.header("Authorization")!.split(" ")[1], user.id);
-
-    res.json({ user });
+    res.json({ user: publicUser(updated) });
   }
 );
 
@@ -112,37 +95,36 @@ mobileApiRouter.get("/loan-window", (_req, res) => {
   });
 });
 
-mobileApiRouter.get("/me", requireRegisteredUser, (req, res) => {
-  const user = getUserById(req.mobileAuth!.userId!);
-  res.json({ user });
+mobileApiRouter.get("/me", (req, res) => {
+  res.json({ user: publicUser(req.auth!.user) });
 });
 
 // Enregistre le jeton de notification push de l'appareil (app iOS/Android).
-mobileApiRouter.post("/push-token", requireRegisteredUser, (req, res) => {
+mobileApiRouter.post("/push-token", (req, res) => {
   const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
   const platform = typeof req.body?.platform === "string" ? req.body.platform.slice(0, 20) : null;
   if (!/^Expo(nent)?PushToken\[.+\]$/.test(token)) {
     res.status(400).json({ error: "Jeton de notification invalide." });
     return;
   }
-  savePushToken(req.mobileAuth!.userId!, token, platform);
+  savePushToken(req.auth!.userId, token, platform);
   res.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- Emprunteur
 
-mobileApiRouter.get("/loans", requireRegisteredUser, requireRole("borrower"), (req, res) => {
-  const loans = getBorrowerLoans(req.mobileAuth!.userId!).map((loan) => ({
+mobileApiRouter.get("/loans", requireRole("borrower"), (req, res) => {
+  const loans = getBorrowerLoans(req.auth!.userId).map((loan) => ({
     ...loan,
     amount_due: getAmountDue(loan),
   }));
   res.json({ loans });
 });
 
-mobileApiRouter.post("/loans", requireRegisteredUser, requireRole("borrower"), (req, res) => {
+mobileApiRouter.post("/loans", requireRole("borrower"), requireKyc, (req, res) => {
   const amount = typeof req.body?.amount === "number" ? req.body.amount : NaN;
   try {
-    const loan = createLoanRequest(req.mobileAuth!.userId!, amount);
+    const loan = createLoanRequest(req.auth!.userId, amount);
     res.json({ loan });
   } catch (err) {
     if (err instanceof LoanAmountOutOfBoundsError || err instanceof BorrowingWindowClosedError) {
@@ -153,10 +135,10 @@ mobileApiRouter.post("/loans", requireRegisteredUser, requireRole("borrower"), (
   }
 });
 
-mobileApiRouter.post("/loans/:id/repay", requireRegisteredUser, requireRole("borrower"), (req, res) => {
+mobileApiRouter.post("/loans/:id/repay", requireRole("borrower"), (req, res) => {
   const loanId = parseInt(req.params.id, 10);
   const loan = getLoanById(loanId);
-  if (!loan || loan.borrower_id !== req.mobileAuth!.userId) {
+  if (!loan || loan.borrower_id !== req.auth!.userId) {
     res.status(404).json({ error: "Pret introuvable." });
     return;
   }
@@ -186,7 +168,7 @@ mobileApiRouter.post("/loans/:id/repay", requireRegisteredUser, requireRole("bor
 
 // Demandes en attente de financement. L'identite de l'emprunteur n'est pas
 // exposee au preteur.
-mobileApiRouter.get("/lender/requests", requireRegisteredUser, requireRole("lender"), (_req, res) => {
+mobileApiRouter.get("/lender/requests", requireRole("lender"), (_req, res) => {
   const requests = listOpenLoanRequests().map((loan) => ({
     id: loan.id,
     amount: loan.amount,
@@ -197,14 +179,14 @@ mobileApiRouter.get("/lender/requests", requireRegisteredUser, requireRole("lend
   res.json({ requests });
 });
 
-mobileApiRouter.post("/lender/requests/:id/fund", requireRegisteredUser, requireRole("lender"), (req, res) => {
+mobileApiRouter.post("/lender/requests/:id/fund", requireRole("lender"), requireKyc, (req, res) => {
   const loanId = parseInt(req.params.id, 10);
   if (!Number.isInteger(loanId)) {
     res.status(400).json({ error: "Identifiant invalide." });
     return;
   }
   try {
-    const loan = fundLoan(loanId, req.mobileAuth!.userId!);
+    const loan = fundLoan(loanId, req.auth!.userId);
     notify(
       loan.borrower_id,
       "Pret finance",
@@ -221,8 +203,8 @@ mobileApiRouter.post("/lender/requests/:id/fund", requireRegisteredUser, require
   }
 });
 
-mobileApiRouter.get("/lender/fundings", requireRegisteredUser, requireRole("lender"), (req, res) => {
-  const fundings = listFundingsForLender(req.mobileAuth!.userId!)
+mobileApiRouter.get("/lender/fundings", requireRole("lender"), (req, res) => {
+  const fundings = listFundingsForLender(req.auth!.userId)
     .map((f) => {
       const loan = getLoanById(f.loan_id);
       if (!loan) return null;

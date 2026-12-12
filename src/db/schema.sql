@@ -1,6 +1,11 @@
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   phone_number TEXT UNIQUE NOT NULL,
+  email TEXT,
+  password_hash TEXT,
+  first_name TEXT,
+  last_name TEXT,
+  email_verified_at TEXT,
   name TEXT,
   role TEXT CHECK(role IN ('borrower','lender')),
   kyc_status TEXT NOT NULL DEFAULT 'pending' CHECK(kyc_status IN ('pending','submitted','verified','rejected')),
@@ -50,11 +55,30 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   note TEXT
 );
 
-CREATE TABLE IF NOT EXISTS auth_tokens (
-  token TEXT PRIMARY KEY,
-  phone_number TEXT NOT NULL,
-  user_id INTEGER REFERENCES users(id),
+-- Sessions : jeton de rafraichissement (rotation), hash SHA-256 uniquement.
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
   expires_at TEXT NOT NULL,
+  revoked_at TEXT,
+  user_agent TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Jetons a usage unique envoyes par e-mail (hash SHA-256 uniquement).
+CREATE TABLE IF NOT EXISTS email_verifications (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -68,5 +92,6 @@ CREATE TABLE IF NOT EXISTS push_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_loans_borrower ON loans(borrower_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_loan ON ledger_entries(loan_id);

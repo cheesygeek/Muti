@@ -1,67 +1,84 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 import { useRouter } from "expo-router";
-import { apiPost } from "../src/api/client";
+import { login, homeRouteFor, errorMessage } from "../src/api/auth";
+import { Field, PasswordField, Button, ErrorBox, LinkText } from "../src/components/ui";
 import { colors, spacing } from "../src/theme";
 
 export default function Login() {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function sendCode() {
-    const trimmed = phone.trim();
-    if (!trimmed) {
-      setError("Merci d'entrer votre numero de telephone.");
+  async function submit() {
+    if (!email.trim() || !password) {
+      setError("Entrez votre e-mail et votre mot de passe.");
       return;
     }
     setError(null);
     setLoading(true);
     try {
-      await apiPost("/api/mobile/auth/request-otp", { phone: trimmed });
-      router.push({ pathname: "/otp", params: { phone: trimmed } });
+      const user = await login(email.trim(), password);
+      router.replace(homeRouteFor(user));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Echec de l'envoi du code.");
+      setError(errorMessage(err, "Connexion impossible. Reessayez."));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Bienvenue sur Muti</Text>
-      <Text style={styles.subtitle}>Entrez votre numero de telephone pour recevoir un code de verification.</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="+225 07 00 00 00 01"
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        value={phone}
-        onChangeText={setPhone}
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable style={styles.button} onPress={sendCode} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Recevoir le code</Text>}
-      </Pressable>
-    </View>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.brand}>Muti</Text>
+        <Text style={styles.title}>Connexion</Text>
+        <Text style={styles.subtitle}>Bon retour sur Muti.</Text>
+
+        <Field
+          label="Adresse e-mail"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="vous@exemple.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          editable={!loading}
+        />
+        <PasswordField
+          label="Mot de passe"
+          value={password}
+          onChangeText={setPassword}
+          placeholder="••••••••••••"
+          autoComplete="current-password"
+          editable={!loading}
+          onSubmitEditing={submit}
+        />
+        <View style={styles.forgot}>
+          <LinkText onPress={() => router.push("/forgot-password")}>Mot de passe oublie ?</LinkText>
+        </View>
+
+        <ErrorBox message={error} />
+        <Button onPress={submit} loading={loading}>
+          Se connecter
+        </Button>
+
+        <View style={styles.registerRow}>
+          <Text style={styles.muted}>Pas encore de compte ?</Text>
+          <LinkText onPress={() => router.push("/register")}>Creer un compte</LinkText>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: spacing.lg, justifyContent: "center", backgroundColor: colors.background },
-  title: { fontSize: 24, fontWeight: "700", color: colors.primary, marginBottom: spacing.sm },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: spacing.md,
-    fontSize: 16,
-    backgroundColor: colors.card,
-    marginBottom: spacing.md,
-  },
-  error: { color: colors.danger, marginBottom: spacing.md },
-  button: { backgroundColor: colors.primary, borderRadius: 10, padding: spacing.md, alignItems: "center" },
-  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
+  container: { flexGrow: 1, padding: spacing.lg, justifyContent: "center", backgroundColor: colors.background },
+  brand: { fontSize: 32, fontWeight: "800", color: colors.primary, marginBottom: spacing.lg },
+  title: { fontSize: 24, fontWeight: "700", color: colors.text },
+  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg, marginTop: spacing.xs },
+  forgot: { alignItems: "flex-end", marginBottom: spacing.sm },
+  registerRow: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.lg },
+  muted: { color: colors.textMuted, fontSize: 14 },
 });

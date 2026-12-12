@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { getToken, clearToken, apiGet, ApiError } from "../src/api/client";
+import { hasSession, apiGet } from "../src/api/client";
+import { homeRouteFor } from "../src/api/auth";
 import type { User } from "../src/api/types";
 import { colors } from "../src/theme";
 
@@ -10,20 +11,15 @@ export default function Splash() {
 
   useEffect(() => {
     (async () => {
-      const token = await getToken();
-      if (!token) {
+      if (!(await hasSession())) {
         router.replace("/login");
         return;
       }
       try {
         const { user } = await apiGet<{ user: User }>("/api/mobile/me");
-        router.replace(user.role === "lender" ? "/lender" : "/home");
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 403) {
-          router.replace("/register");
-          return;
-        }
-        await clearToken();
+        router.replace(homeRouteFor(user));
+      } catch {
+        // Session refusee ou serveur injoignable : retour a la connexion.
         router.replace("/login");
       }
     })();

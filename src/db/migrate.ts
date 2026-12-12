@@ -6,6 +6,11 @@ import { db } from "./connection.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const ADDED_COLUMNS: Array<{ table: string; column: string; ddl: string }> = [
+  { table: "users", column: "email", ddl: "ALTER TABLE users ADD COLUMN email TEXT" },
+  { table: "users", column: "password_hash", ddl: "ALTER TABLE users ADD COLUMN password_hash TEXT" },
+  { table: "users", column: "first_name", ddl: "ALTER TABLE users ADD COLUMN first_name TEXT" },
+  { table: "users", column: "last_name", ddl: "ALTER TABLE users ADD COLUMN last_name TEXT" },
+  { table: "users", column: "email_verified_at", ddl: "ALTER TABLE users ADD COLUMN email_verified_at TEXT" },
   { table: "users", column: "kyc_media_filename", ddl: "ALTER TABLE users ADD COLUMN kyc_media_filename TEXT" },
   {
     table: "users",
@@ -88,9 +93,26 @@ function widenLedgerEntryTypeCheck(): void {
   `);
 }
 
+// Les comptes crees avant la connexion par e-mail + mot de passe n'ont ni
+// e-mail ni mot de passe : ils ne peuvent plus se connecter et les personnes
+// recreent un compte. Leur numero est mis de cote (prefixe "legacy:<id>:") pour
+// pouvoir etre reutilise a l'inscription ; rien n'est supprime (prets, documents
+// KYC et historique restent en base et visibles dans l'admin). Idempotent : les
+// nouveaux comptes ont toujours un mot de passe.
+function archiveLegacyAccounts(): void {
+  db.exec(`
+    UPDATE users
+    SET phone_number = 'legacy:' || id || ':' || phone_number
+    WHERE password_hash IS NULL AND phone_number NOT LIKE 'legacy:%'
+  `);
+}
+
 export function migrate(): void {
   const schema = readFileSync(join(__dirname, "schema.sql"), "utf-8");
   db.exec(schema);
   applyIncrementalMigrations();
   widenLedgerEntryTypeCheck();
+  // L'index porte sur une colonne ajoutee ci-dessus : il ne peut pas etre dans schema.sql.
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL");
+  archiveLegacyAccounts();
 }
