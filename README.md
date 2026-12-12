@@ -1,6 +1,6 @@
 # Muti — Prototype
 
-Depot : [github.com/cheesygeek/Soutraly](https://github.com/cheesygeek/Soutraly)
+Depot : [github.com/cheesygeek/Muti](https://github.com/cheesygeek/Muti)
 
 Plateforme de micro-credit entre particuliers (Cote d'Ivoire, XOF) : les emprunteurs
 demandent un pret de 30 jours (10 000 a 100 000 XOF), les preteurs les financent, la
@@ -175,7 +175,7 @@ HTTPS stable (Railway ici).
 ### 2. Deployer sur Railway
 
 1. Sur [railway.app](https://railway.app) : **New Project → Deploy from GitHub repo**,
-   choisir `cheesygeek/Soutraly`.
+   choisir `cheesygeek/Muti`.
 2. Ajouter un **Volume** au service, monte sur `/data` (persistance de la base
    SQLite entre les redeploiements).
 3. Variables d'environnement du service :
@@ -226,9 +226,10 @@ curl -X POST https://<domaine>/webhook/whatsapp -d "From=whatsapp:+225...&Body=t
 
 > **Renommage Soutraly → Muti** : le code, l'UI, les messages du bot et le logo
 > (monogramme « M ») sont renommes. Le site est servi sur **https://www.muti-pay.com**
-> (domaine GoDaddy, CNAME `www` vers Railway) ; l'ancienne adresse
-> `soutraly-production.up.railway.app` reste active en parallele. Le depot GitHub
-> (`cheesygeek/Soutraly`) et le nom du service Railway n'ont pas encore ete renommes.
+> (domaine GoDaddy, CNAME `www` vers Railway ; `muti-pay.com` redirige vers `www`) ;
+> l'ancienne adresse `soutraly-production.up.railway.app` reste active en parallele.
+> Le depot GitHub (`cheesygeek/Muti`) et le service Railway (`Muti`) sont renommes ;
+> le volume Railway `soutraly-volume` garde son ancien nom a dessein.
 > Sur un deploiement existant, la variable `DB_PATH=/data/soutraly.db` continue de
 > fonctionner ; seul le defaut local est devenu `./data/muti.db`.
 >
