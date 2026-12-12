@@ -22,7 +22,12 @@ export function validateLoanAmount(amount: number): void {
 // Fenetre calee sur la fin de mois (cahier des charges, section 4) : ouverte
 // du BORROWING_WINDOW_OPEN_DAY jusqu'a la fin du mois, puis du 1er jusqu'au
 // BORROWING_WINDOW_CLOSE_DAY inclus du mois suivant.
+// Pour les tests uniquement : LOAN_WINDOW_ALWAYS_OPEN=true ouvre les demandes de
+// pret toute l'annee. A retirer avant le lancement reel.
+const WINDOW_ALWAYS_OPEN = process.env.LOAN_WINDOW_ALWAYS_OPEN === "true";
+
 export function isBorrowingWindowOpen(now: Date = new Date()): boolean {
+  if (WINDOW_ALWAYS_OPEN) return true;
   const day = now.getDate();
   return day >= BORROWING_WINDOW_OPEN_DAY || day <= BORROWING_WINDOW_CLOSE_DAY;
 }
