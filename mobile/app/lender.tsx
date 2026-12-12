@@ -4,7 +4,10 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { apiGet, apiPost } from "../src/api/client";
 import { logout as signOut } from "../src/api/auth";
 import { EmailBanner } from "../src/components/EmailBanner";
-import type { User, LenderRequest, LenderFunding, LoanStatus, LoanWindowStatus } from "../src/api/types";
+import type { User, LenderRequest, LenderFunding, LoanStatus, LoanWindowStatus, PaymentStart } from "../src/api/types";
+import { PaymentBanner } from "../src/components/PaymentBanner";
+import { usePendingPayments } from "../src/usePendingPayments";
+import { openCheckout } from "../src/payments";
 import { colors, spacing } from "../src/theme";
 import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
@@ -85,18 +88,25 @@ export default function Lender() {
     }, [load])
   );
 
+  // Paiements Wave en cours : on recharge les prets des qu'un paiement est regle.
+  const pending = usePendingPayments(load);
+
   async function fund(request: LenderRequest) {
     setFundingId(request.id);
     setMessage(null);
     try {
-      await apiPost(`/api/mobile/lender/requests/${request.id}/fund`);
-      setMessage({ text: `Pret de ${formatXOF(request.amount)} finance avec succes. Vous serez rembourse a l'echeance.`, ok: true });
+      // Le pret n'est finance qu'une fois le paiement Wave confirme.
+      const { payment } = await apiPost<PaymentStart>(`/api/mobile/lender/requests/${request.id}/fund`);
+      if (payment.checkout_url) {
+        pending.track();
+        openCheckout(payment.checkout_url);
+      }
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Echec du financement.", ok: false });
+      await load();
     } finally {
       setFundingId(null);
       setConfirmId(null);
-      await load();
     }
   }
 
@@ -147,6 +157,8 @@ export default function Lender() {
         </View>
       </View>
 
+      <PaymentBanner payments={pending.payments} mode={pending.mode} onCancel={pending.cancel} />
+
       {message ? (
         <View style={[styles.banner, message.ok ? styles.bannerOk : styles.bannerError]}>
           <Text style={[styles.bannerText, { color: message.ok ? colors.success : colors.danger }]}>{message.text}</Text>
@@ -186,8 +198,9 @@ export default function Lender() {
               {confirming ? (
                 <View style={styles.confirmBox}>
                   <Text style={styles.confirmText}>
-                    Confirmer le financement de {formatXOF(r.amount)} ? Vous recevrez {formatXOF(r.amount + r.lender_return)} a
-                    l'echeance.
+                    Vous allez payer {formatXOF(r.amount)} avec Wave pour financer ce pret. Vous recevrez{" "}
+                    {formatXOF(r.amount + r.lender_return)} sur votre compte Wave a l'echeance.
+                    {pending.mode === "mock" ? " (Mode test : simulation, aucun argent reel.)" : ""}
                   </Text>
                   <View style={styles.confirmRow}>
                     <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => setConfirmId(null)} disabled={fundingId !== null}>
@@ -197,7 +210,7 @@ export default function Lender() {
                       {fundingId === r.id ? (
                         <ActivityIndicator color="#fff" />
                       ) : (
-                        <Text style={styles.btnPrimaryText}>Confirmer</Text>
+                        <Text style={styles.btnPrimaryText}>Payer avec Wave</Text>
                       )}
                     </Pressable>
                   </View>
@@ -256,8 +269,8 @@ export default function Lender() {
       {/* Comment ca marche */}
       <View style={styles.howto}>
         <Text style={styles.howtoTitle}>Comment ca marche</Text>
-        <Text style={styles.howtoLine}>• Vous financez une demande en entier : un pret, un emprunteur.</Text>
-        <Text style={styles.howtoLine}>• A 30 jours, vous recevez le capital et la moitie des interets.</Text>
+        <Text style={styles.howtoLine}>• Vous financez une demande en entier : un pret, un emprunteur. Vous payez avec Wave ; l'emprunteur recoit les fonds sur son compte Wave.</Text>
+        <Text style={styles.howtoLine}>• A 30 jours, vous recevez le capital et la moitie des interets, sur votre compte Wave.</Text>
         <Text style={styles.howtoLine}>• L'identite des emprunteurs reste confidentielle : seul Muti la connait.</Text>
       </View>
 

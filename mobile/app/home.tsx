@@ -4,7 +4,10 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { apiGet, apiPost } from "../src/api/client";
 import { logout as signOut } from "../src/api/auth";
 import { EmailBanner } from "../src/components/EmailBanner";
-import type { User, Loan, LoanWindowStatus } from "../src/api/types";
+import type { User, Loan, LoanWindowStatus, PaymentStart } from "../src/api/types";
+import { PaymentBanner } from "../src/components/PaymentBanner";
+import { usePendingPayments } from "../src/usePendingPayments";
+import { openCheckout } from "../src/payments";
 import { colors, spacing } from "../src/theme";
 import { formatXOF, STATUS_LABELS, daysUntil } from "../src/format";
 import { registerForPush } from "../src/notifications";
@@ -49,13 +52,21 @@ export default function Home() {
     }, [load])
   );
 
+  const pending = usePendingPayments(load);
+  const [error, setError] = useState<string | null>(null);
+
+  // Le pret n'est solde qu'une fois le paiement Wave confirme.
   async function repay(loan: Loan) {
     setRepayingId(loan.id);
+    setError(null);
     try {
-      await apiPost(`/api/mobile/loans/${loan.id}/repay`);
-      await load();
-    } catch {
-      // l'erreur eventuelle sera visible au prochain rafraichissement
+      const { payment } = await apiPost<PaymentStart>(`/api/mobile/loans/${loan.id}/repay`);
+      if (payment.checkout_url) {
+        pending.track();
+        openCheckout(payment.checkout_url);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Paiement impossible.");
     } finally {
       setRepayingId(null);
     }
@@ -90,6 +101,13 @@ export default function Home() {
     >
       <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
       <EmailBanner verified={Boolean(user?.email_verified_at)} />
+
+      <PaymentBanner payments={pending.payments} mode={pending.mode} onCancel={pending.cancel} />
+      {error ? (
+        <View style={styles.alert}>
+          <Text style={styles.alertText}>{error}</Text>
+        </View>
+      ) : null}
 
       {alertLoan ? (
         <View style={styles.alert}>
@@ -146,7 +164,7 @@ export default function Home() {
                 {repayingId === loan.id ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.repayButtonText}>Rembourser</Text>
+                  <Text style={styles.repayButtonText}>Rembourser avec Wave</Text>
                 )}
               </Pressable>
             ) : null}

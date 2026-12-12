@@ -13,12 +13,20 @@ import {
   BorrowingWindowClosedError,
 } from "../services/loanService.js";
 import { BORROWING_WINDOW_OPEN_DAY, BORROWING_WINDOW_CLOSE_DAY } from "../config/loanRules.js";
-import { repayLoan, getAmountDue, LoanNotRepayableError } from "../services/repaymentService.js";
-import { fundLoan, LoanNotFundableError } from "../services/fundingService.js";
+import { getAmountDue, LoanNotRepayableError } from "../services/repaymentService.js";
+import { LoanNotFundableError } from "../services/fundingService.js";
+import {
+  cancelPayment,
+  PaymentUnavailableError,
+  refreshPayment,
+  startFundingPayment,
+  startRepaymentPayment,
+} from "../services/paymentService.js";
+import { getPaymentById, listPendingForUser, type Payment } from "../db/queries/payments.js";
+import { WAVE_MODE } from "../config/wave.js";
 import { getLoanById, listOpenLoanRequests } from "../db/queries/loans.js";
 import { getFundingByLoanId, listFundingsForLender } from "../db/queries/fundings.js";
 import { splitInterest } from "../config/interestModel.js";
-import { sendPushToUser } from "../notifications/push.js";
 import { formatXOF } from "../lib/format.js";
 
 export const mobileApiRouter = Router();
@@ -33,12 +41,19 @@ function extractFile(
   return files?.[field]?.[0];
 }
 
-// Les notifications sont un "plus" : une erreur d'envoi ne doit jamais faire
-// echouer l'action de l'utilisateur.
-function notify(userId: number, title: string, body: string, data: Record<string, unknown>): void {
-  sendPushToUser(userId, title, body, data).catch((err) =>
-    console.error("Echec de l'envoi de la notification :", err)
-  );
+// Forme d'un paiement exposee a l'app. checkout_url : page Wave a ouvrir pour payer
+// (paiements entrants encore ouverts uniquement).
+function publicPayment(p: Payment) {
+  return {
+    id: p.id,
+    kind: p.kind,
+    direction: p.direction,
+    loan_id: p.loan_id,
+    amount: p.amount,
+    status: p.status,
+    checkout_url: p.direction === "in" && p.status === "pending" ? p.checkout_url : null,
+    error: p.status === "failed" ? p.error : null,
+  };
 }
 
 // ------------------------------------------------------------ Documents d'identite (KYC)
@@ -135,7 +150,9 @@ mobileApiRouter.post("/loans", requireRole("borrower"), requireKyc, (req, res) =
   }
 });
 
-mobileApiRouter.post("/loans/:id/repay", requireRole("borrower"), (req, res) => {
+// Le remboursement passe par Wave : on renvoie l'adresse de la page de paiement ;
+// le pret n'est solde qu'une fois le paiement confirme.
+mobileApiRouter.post("/loans/:id/repay", requireRole("borrower"), async (req, res) => {
   const loanId = parseInt(req.params.id, 10);
   const loan = getLoanById(loanId);
   if (!loan || loan.borrower_id !== req.auth!.userId) {
@@ -143,21 +160,15 @@ mobileApiRouter.post("/loans/:id/repay", requireRole("borrower"), (req, res) => 
     return;
   }
   try {
-    const repaid = repayLoan(loanId);
-    const funding = getFundingByLoanId(loanId);
-    if (funding) {
-      const { lenderShare } = splitInterest(repaid.interest_amount ?? 0);
-      notify(
-        funding.lender_id,
-        "Pret rembourse",
-        `Le pret #${repaid.id} a ete rembourse. Vous recevez ${formatXOF(repaid.amount + lenderShare)}.`,
-        { loanId: repaid.id, type: "loan_repaid" }
-      );
-    }
-    res.json({ loan: repaid });
+    const payment = await startRepaymentPayment(loanId, req.auth!.userId);
+    res.json({ payment: publicPayment(payment), mode: WAVE_MODE });
   } catch (err) {
     if (err instanceof LoanNotRepayableError) {
       res.status(400).json({ error: err.message });
+      return;
+    }
+    if (err instanceof PaymentUnavailableError) {
+      res.status(503).json({ error: err.message });
       return;
     }
     throw err;
@@ -179,24 +190,24 @@ mobileApiRouter.get("/lender/requests", requireRole("lender"), (_req, res) => {
   res.json({ requests });
 });
 
-mobileApiRouter.post("/lender/requests/:id/fund", requireRole("lender"), requireKyc, (req, res) => {
+// Le financement passe par Wave : on renvoie l'adresse de la page de paiement ;
+// le pret n'est finance (et l'emprunteur verse) qu'une fois le paiement confirme.
+mobileApiRouter.post("/lender/requests/:id/fund", requireRole("lender"), requireKyc, async (req, res) => {
   const loanId = parseInt(req.params.id, 10);
   if (!Number.isInteger(loanId)) {
     res.status(400).json({ error: "Identifiant invalide." });
     return;
   }
   try {
-    const loan = fundLoan(loanId, req.auth!.userId);
-    notify(
-      loan.borrower_id,
-      "Pret finance",
-      `Votre demande de ${formatXOF(loan.amount)} a ete financee. Echeance : ${loan.due_at?.slice(0, 10)}.`,
-      { loanId: loan.id, type: "loan_funded" }
-    );
-    res.json({ loan });
+    const payment = await startFundingPayment(loanId, req.auth!.userId);
+    res.json({ payment: publicPayment(payment), mode: WAVE_MODE });
   } catch (err) {
     if (err instanceof LoanNotFundableError) {
       res.status(409).json({ error: err.message });
+      return;
+    }
+    if (err instanceof PaymentUnavailableError) {
+      res.status(503).json({ error: err.message });
       return;
     }
     throw err;
@@ -221,4 +232,35 @@ mobileApiRouter.get("/lender/fundings", requireRole("lender"), (req, res) => {
     })
     .filter((f): f is NonNullable<typeof f> => f !== null);
   res.json({ fundings });
+});
+
+// ------------------------------------------------------------------ Paiements
+
+// Paiements de l'utilisateur encore en cours (a payer, en confirmation, ou
+// versement en route). Interroge Wave avant de repondre : l'app l'appelle
+// quand l'utilisateur revient de la page de paiement.
+mobileApiRouter.get("/payments/pending", async (req, res) => {
+  const pending = listPendingForUser(req.auth!.userId);
+  const refreshed: Payment[] = [];
+  for (const p of pending) {
+    try {
+      refreshed.push(await refreshPayment(p.id));
+    } catch (err) {
+      console.error(`Echec de la verification du paiement #${p.id} :`, err);
+      refreshed.push(p);
+    }
+  }
+  res.json({ payments: refreshed.filter((p) => p.status === "pending").map(publicPayment), mode: WAVE_MODE });
+});
+
+// Abandon d'un paiement non finalise (libere la demande pour les autres preteurs).
+mobileApiRouter.post("/payments/:id/cancel", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const payment = Number.isInteger(id) ? getPaymentById(id) : undefined;
+  if (!payment || payment.user_id !== req.auth!.userId || payment.direction !== "in") {
+    res.status(404).json({ error: "Paiement introuvable." });
+    return;
+  }
+  const updated = await cancelPayment(id, req.auth!.userId);
+  res.json({ payment: publicPayment(updated), mode: WAVE_MODE });
 });

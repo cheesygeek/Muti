@@ -28,6 +28,7 @@ export default function RootLayout() {
         <Stack.Screen name="change-password" options={{ title: "Mot de passe" }} />
         <Stack.Screen name="home" options={{ title: "Muti", headerBackVisible: false }} />
         <Stack.Screen name="lender" options={{ title: "Muti preteur", headerBackVisible: false }} />
+        <Stack.Screen name="payment-return" options={{ headerShown: false }} />
         <Stack.Screen name="loan-request" options={{ title: "Demander un pret" }} />
       </Stack>
       </View>

@@ -90,8 +90,35 @@ CREATE TABLE IF NOT EXISTS push_tokens (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Mouvements d'argent via Wave. direction 'in' : un utilisateur paie Muti
+-- (financement par le preteur, remboursement par l'emprunteur) ; 'out' : Muti
+-- verse de l'argent (versement du pret a l'emprunteur, reversement au preteur).
+-- client_reference est la reference envoyee a Wave ; effects_applied_at marque
+-- les consequences metier (pret finance, pret rembourse, versement) comme faites.
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK(kind IN ('funding','disbursement','repayment','lender_payout')),
+  direction TEXT NOT NULL CHECK(direction IN ('in','out')),
+  loan_id INTEGER NOT NULL REFERENCES loans(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  amount INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','succeeded','failed','expired','refunded')),
+  client_reference TEXT NOT NULL UNIQUE,
+  idempotency_key TEXT,
+  wave_id TEXT,
+  checkout_url TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  effects_applied_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_loans_borrower ON loans(borrower_id);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_loan ON ledger_entries(loan_id);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
+CREATE INDEX IF NOT EXISTS idx_payments_loan ON payments(loan_id);
+CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);

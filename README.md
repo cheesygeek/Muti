@@ -157,6 +157,26 @@ ni e-mail ni mot de passe et ne peuvent plus se connecter. Au demarrage, leur nu
 est mis de cote (`legacy:<id>:<numero>`) pour pouvoir etre reutilise ; rien n'est
 supprime (prets, documents, historique restent visibles dans l'admin).
 
+## Paiements Wave
+
+L'argent circule par [Wave](https://docs.wave.com) (Checkout API pour encaisser, Payout API pour verser) :
+
+| Etape | Qui paie | Ce qui se passe une fois le paiement confirme |
+|---|---|---|
+| Financement | le preteur paie le montant du pret | le pret est finance, Muti **verse** le montant a l'emprunteur |
+| Remboursement | l'emprunteur paie capital + interets | le pret est solde, Muti **reverse** capital + 50 % de l'interet au preteur |
+
+Les 30 % + 20 % restants de l'interet (marge Muti et fonds de reserve) restent chez Muti ; les frais Wave (cote Muti) en sont deduits.
+
+- **Mode test (defaut).** Sans `WAVE_API_KEY`, un faux Wave integre est utilise : meme code, memes etapes, mais la page de paiement (`/mock-wave/...`) est une simulation, avec un bouton « Simuler un echec ». Aucun argent reel. Pour tester l'echec d'un versement, utiliser un emprunteur dont le numero se termine par `0666`. L'etat du faux Wave est en memoire (perdu au redemarrage).
+- **Vrai Wave.** Ouvrir un compte Wave Business, creer une cle d'API (Developer > API keys), la mettre dans `WAVE_API_KEY` sur Railway. Si la signature des requetes est activee sur la cle, ajouter `WAVE_SIGNING_SECRET`. La liste blanche d'adresses IP du portail Wave n'est pas compatible avec l'IP variable de Railway : ne pas l'activer, ou prevoir une IP sortante fixe.
+- **Confirmation.** Wave ne documente pas de webhook : le serveur interroge Wave quand l'utilisateur revient dans l'app, et toutes les minutes en tache de fond (`src/jobs/paymentReconcileJob.ts`). Chaque etape est idempotente (reference unique + cle d'idempotence Wave) : pas de double versement.
+- **Reservation.** Pendant qu'un preteur paie (session Wave : 30 minutes), la demande est reservee ; il peut reprendre ou annuler son paiement. Si une demande est financee par un autre preteur malgre tout, le paiement en trop est rembourse via Wave.
+- **Versement a l'emprunteur impossible** (numero invalide, compte bloque...) : le pret est annule et le preteur rembourse automatiquement. **Reversement au preteur en echec** : rien d'automatique, une ligne `[ALERTE]` apparait dans les logs Railway et le paiement est en statut `failed` dans la table `payments` : a traiter a la main.
+- Tables et code : `payments` (schema.sql), `src/services/paymentService.ts`, `src/wave/` (client reel, faux Wave), `src/routes/mockWave.ts`.
+
+**Avant l'argent reel**, a traiter : le numero de telephone n'est pas verifie a l'inscription (un versement irait au numero saisi) ; le cadre reglementaire BCEAO de l'activite ; les frais et plafonds Wave a confirmer avec Wave ; une vraie ecriture de rapprochement comptable.
+
 ## Rappel automatique avant echeance
 
 Un job ([src/jobs/loanReminderJob.ts](src/jobs/loanReminderJob.ts), verifie toutes

@@ -10,6 +10,9 @@ import { mobileApiRouter } from "./routes/mobileApi.js";
 import { adminAuth } from "./middleware/adminAuth.js";
 import { startLateLoanCheckJob } from "./jobs/lateLoanCheck.js";
 import { startLoanReminderJob } from "./jobs/loanReminderJob.js";
+import { startPaymentReconcileJob } from "./jobs/paymentReconcileJob.js";
+import { mockWaveRouter } from "./routes/mockWave.js";
+import { WAVE_MODE } from "./config/wave.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -46,6 +49,8 @@ app.use("/api/admin", adminRouter);
 app.use("/api/dev", devRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/mobile", mobileApiRouter);
+// Faux Wave (mode test uniquement) : page de paiement simulee.
+if (WAVE_MODE === "mock") app.use("/mock-wave", mockWaveRouter);
 
 // Application a page unique sous /app : toute URL /app/... (ex: /app/login)
 // renvoie index.html, le routeur cote client prend le relais. Sans build web
@@ -57,8 +62,14 @@ app.get(/^\/app(\/.*)?$/, (_req, res) => {
 
 startLateLoanCheckJob();
 startLoanReminderJob();
+startPaymentReconcileJob();
 
 const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 app.listen(port, () => {
   console.log(`Muti prototype en ecoute sur http://localhost:${port}`);
+  console.log(
+    WAVE_MODE === "live"
+      ? "Paiements : Wave (reel)."
+      : "Paiements : faux Wave (mode test, aucun argent reel). Definir WAVE_API_KEY pour passer au vrai Wave."
+  );
 });

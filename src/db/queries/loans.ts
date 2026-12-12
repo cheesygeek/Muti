@@ -98,3 +98,10 @@ export function markLoanLate(loanId: number, lateFee: number): void {
 export function backdateLoanDueDate(loanId: number, dueAt: string): void {
   db.prepare(`UPDATE loans SET due_at = ? WHERE id = ?`).run(dueAt, loanId);
 }
+
+// Annule un pret deja active (ex. versement a l'emprunteur impossible).
+export function cancelActiveLoan(loanId: number): boolean {
+  return (
+    db.prepare(`UPDATE loans SET status = 'cancelled' WHERE id = ? AND status = 'active'`).run(loanId).changes === 1
+  );
+}

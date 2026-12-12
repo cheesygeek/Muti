@@ -61,3 +61,20 @@ export interface LenderFunding {
   repaid_at: string | null;
   expected_return: number;
 }
+
+// Paiement Wave en cours. checkout_url : page Wave a ouvrir pour payer (entrants ouverts).
+export interface Payment {
+  id: number;
+  kind: "funding" | "disbursement" | "repayment" | "lender_payout";
+  direction: "in" | "out";
+  loan_id: number;
+  amount: number;
+  status: "pending" | "succeeded" | "failed" | "expired" | "refunded";
+  checkout_url: string | null;
+  error: string | null;
+}
+
+export interface PaymentStart {
+  payment: Payment;
+  mode: "live" | "mock";
+}
