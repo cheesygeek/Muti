@@ -37,3 +37,22 @@ export interface VerifyOtpResponse {
   isRegistered: boolean;
   user: User | null;
 }
+
+export interface LenderRequest {
+  id: number;
+  amount: number;
+  tenor_days: number;
+  requested_at: string;
+  lender_return: number;
+}
+
+export interface LenderFunding {
+  id: number;
+  loan_id: number;
+  amount: number;
+  status: LoanStatus;
+  funded_at: string;
+  due_at: string | null;
+  repaid_at: string | null;
+  expected_return: number;
+}

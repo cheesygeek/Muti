@@ -4,7 +4,7 @@ import { listUsers, getUserById } from "../db/queries/users.js";
 import { listAllLoans, getLoanById } from "../db/queries/loans.js";
 import { getFundingByLoanId } from "../db/queries/fundings.js";
 import { sumFeesCollected, sumPlatformRevenue, sumReserveFund } from "../db/queries/ledger.js";
-import { KYC_UPLOAD_DIR } from "../whatsapp/mediaStorage.js";
+import { KYC_UPLOAD_DIR } from "../storage/kycStorage.js";
 
 export const adminRouter = Router();
 
@@ -36,7 +36,7 @@ adminRouter.get("/overview", (_req, res) => {
   res.json({ users, loans, summary });
 });
 
-// Le nom de fichier vient toujours de la base (genere par mediaStorage a la
+// Le nom de fichier vient toujours de la base (genere par kycStorage a la
 // reception), jamais du client - pas de risque de traversee de repertoire.
 function sendUserMedia(res: Response, filename: string | null) {
   if (!filename) {

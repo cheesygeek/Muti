@@ -1,6 +1,7 @@
 import { Router } from "express";
 import twilio from "twilio";
-import { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } from "../config/whatsapp.js";
+import { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } from "../config/twilio.js";
+import { normalizePhone, isValidE164 } from "../lib/phone.js";
 import { TWILIO_VERIFY_SERVICE_SID } from "../config/twilioVerify.js";
 import { getUserByPhone } from "../db/queries/users.js";
 import { createAuthToken } from "../db/queries/authTokens.js";
@@ -10,9 +11,13 @@ export const mobileAuthRouter = Router();
 const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
 
 mobileAuthRouter.post("/request-otp", async (req, res) => {
-  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  const phone = typeof req.body?.phone === "string" ? normalizePhone(req.body.phone) : "";
   if (!phone) {
     res.status(400).json({ error: "Numero de telephone requis." });
+    return;
+  }
+  if (!isValidE164(phone)) {
+    res.status(400).json({ error: "Numero invalide. Utilisez le format international, ex: +225 07 00 00 00 01." });
     return;
   }
 
@@ -28,7 +33,7 @@ mobileAuthRouter.post("/request-otp", async (req, res) => {
 });
 
 mobileAuthRouter.post("/verify-otp", async (req, res) => {
-  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  const phone = typeof req.body?.phone === "string" ? normalizePhone(req.body.phone) : "";
   const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
   if (!phone || !code) {
     res.status(400).json({ error: "Telephone et code requis." });

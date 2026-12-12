@@ -3,10 +3,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { existsSync } from "node:fs";
 import { migrate } from "./db/migrate.js";
-import { chatRouter } from "./routes/chat.js";
 import { adminRouter } from "./routes/admin.js";
 import { devRouter } from "./routes/dev.js";
-import { whatsappRouter } from "./routes/whatsappWebhook.js";
 import { mobileAuthRouter } from "./routes/mobileAuth.js";
 import { mobileApiRouter } from "./routes/mobileApi.js";
 import { adminAuth } from "./middleware/adminAuth.js";
@@ -42,19 +40,17 @@ if (hasWebApp) {
 
 app.use(express.static(publicDir));
 
-app.use("/api/chat", chatRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/dev", devRouter);
-app.use("/webhook/whatsapp", whatsappRouter);
 app.use("/api/mobile/auth", mobileAuthRouter);
 app.use("/api/mobile", mobileApiRouter);
 
 // Application a page unique sous /app : toute URL /app/... (ex: /app/login)
-// renvoie index.html, le routeur cote client prend le relais. Sans build web,
-// on renvoie vers le chat de simulation.
+// renvoie index.html, le routeur cote client prend le relais. Sans build web
+// (dev), on renvoie vers la page d'accueil.
 app.get(/^\/app(\/.*)?$/, (_req, res) => {
   if (hasWebApp) return res.sendFile(join(webDist, "index.html"));
-  res.redirect("/chat.html");
+  res.redirect("/");
 });
 
 startLateLoanCheckJob();

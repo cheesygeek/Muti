@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image, Platform } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { File } from "expo-file-system";
 import { apiUpload } from "../src/api/client";
 import type { User } from "../src/api/types";
 import { colors, spacing } from "../src/theme";
+
+type Role = "borrower" | "lender";
 
 type PickedDoc = ImagePicker.ImagePickerAsset;
 
@@ -50,6 +52,7 @@ function DocPicker({
 
 export default function Register() {
   const router = useRouter();
+  const [role, setRole] = useState<Role>("borrower");
   const [name, setName] = useState("");
   const [idDoc, setIdDoc] = useState<PickedDoc | null>(null);
   const [contractDoc, setContractDoc] = useState<PickedDoc | null>(null);
@@ -65,7 +68,7 @@ export default function Register() {
       setError("Merci d'ajouter une photo de votre piece d'identite.");
       return;
     }
-    if (!contractDoc) {
+    if (role === "borrower" && !contractDoc) {
       setError("Merci d'ajouter une photo de votre contrat de travail.");
       return;
     }
@@ -75,11 +78,14 @@ export default function Register() {
     try {
       const formData = new FormData();
       formData.append("name", name.trim());
+      formData.append("role", role);
       appendDoc(formData, "idDocument", idDoc, "piece-identite.jpg");
-      appendDoc(formData, "contractDocument", contractDoc, "contrat.jpg");
+      if (role === "borrower" && contractDoc) {
+        appendDoc(formData, "contractDocument", contractDoc, "contrat.jpg");
+      }
 
       await apiUpload<{ user: User }>("/api/mobile/register", formData);
-      router.replace("/home");
+      router.replace(role === "lender" ? "/lender" : "/home");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Echec de l'inscription.");
     } finally {
@@ -91,9 +97,28 @@ export default function Register() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Finalisez votre inscription</Text>
       <Text style={styles.subtitle}>
-        Ces documents servent a verifier votre identite (KYC) — photo ou PDF de votre piece
-        d'identite, puis de votre contrat de travail.
+        {role === "borrower"
+          ? "Ces documents servent a verifier votre identite (KYC) : votre piece d'identite, puis votre contrat de travail."
+          : "Ce document sert a verifier votre identite (KYC) : votre piece d'identite."}
       </Text>
+
+      <Text style={styles.label}>Je souhaite</Text>
+      <View style={styles.roleRow}>
+        {(
+          [
+            ["borrower", "Emprunter"],
+            ["lender", "Preter"],
+          ] as const
+        ).map(([value, label]) => (
+          <Pressable
+            key={value}
+            style={[styles.roleOption, role === value && styles.roleOptionActive]}
+            onPress={() => setRole(value)}
+          >
+            <Text style={[styles.roleText, role === value && styles.roleTextActive]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Text style={styles.label}>Nom complet</Text>
       <TextInput style={styles.input} placeholder="Votre nom" value={name} onChangeText={setName} />
@@ -101,12 +126,16 @@ export default function Register() {
       <Text style={styles.label}>Piece d'identite</Text>
       <DocPicker label="Piece d'identite" doc={idDoc} onPick={async () => setIdDoc(await pickDocument())} />
 
-      <Text style={styles.label}>Contrat de travail</Text>
-      <DocPicker
-        label="Contrat de travail"
-        doc={contractDoc}
-        onPick={async () => setContractDoc(await pickDocument())}
-      />
+      {role === "borrower" ? (
+        <>
+          <Text style={styles.label}>Contrat de travail</Text>
+          <DocPicker
+            label="Contrat de travail"
+            doc={contractDoc}
+            onPick={async () => setContractDoc(await pickDocument())}
+          />
+        </>
+      ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -131,6 +160,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     marginBottom: spacing.sm,
   },
+  roleRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
+  roleOption: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    padding: spacing.md,
+    alignItems: "center",
+    backgroundColor: colors.card,
+  },
+  roleOptionActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  roleText: { fontWeight: "600", color: colors.text },
+  roleTextActive: { color: "#fff" },
   docPicker: {
     borderWidth: 1,
     borderColor: colors.border,

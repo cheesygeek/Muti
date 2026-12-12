@@ -4,18 +4,11 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { apiGet, apiPost, clearToken } from "../src/api/client";
 import type { User, Loan, LoanWindowStatus } from "../src/api/types";
 import { colors, spacing } from "../src/theme";
+import { formatXOF, STATUS_LABELS, daysUntil } from "../src/format";
+import { registerForPush } from "../src/notifications";
 
-const STATUS_LABELS: Record<string, string> = {
-  requested: "En attente de financement",
-  active: "Actif",
-  repaid: "Rembourse",
-  late: "En retard",
-  cancelled: "Annule",
-};
-
-function formatXOF(amount: number): string {
-  return `${amount.toLocaleString("fr-FR")} XOF`;
-}
+// Meme seuil que les rappels SMS/push envoyes par le serveur.
+const REMINDER_DAYS = 2;
 
 export default function Home() {
   const router = useRouter();
@@ -28,12 +21,17 @@ export default function Home() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ user: u }, { loans: l }, w] = await Promise.all([
-        apiGet<{ user: User }>("/api/mobile/me"),
+      const { user: u } = await apiGet<{ user: User }>("/api/mobile/me");
+      if (u.role === "lender") {
+        router.replace("/lender");
+        return;
+      }
+      const [{ loans: l }, w] = await Promise.all([
         apiGet<{ loans: Loan[] }>("/api/mobile/loans"),
         apiGet<LoanWindowStatus>("/api/mobile/loan-window"),
       ]);
       setUser(u);
+      registerForPush();
       setLoans(l);
       setWindowStatus(w);
     } catch {
@@ -76,6 +74,12 @@ export default function Home() {
   }
 
   const repayable = loans.find((l) => l.status === "active" || l.status === "late");
+  // Alerte dans l'app : pret en retard ou arrivant a echeance sous peu.
+  const alertLoan = loans.find(
+    (l) =>
+      l.status === "late" ||
+      (l.status === "active" && l.due_at !== null && daysUntil(l.due_at) <= REMINDER_DAYS)
+  );
   const canRequest = windowStatus?.open && !repayable;
 
   return (
@@ -84,6 +88,16 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
       <Text style={styles.greeting}>Bonjour {user?.name ?? ""}</Text>
+
+      {alertLoan ? (
+        <View style={styles.alert}>
+          <Text style={styles.alertText}>
+            {alertLoan.status === "late"
+              ? `Votre pret #${alertLoan.id} est en retard. Montant a rembourser : ${formatXOF(alertLoan.amount_due ?? alertLoan.amount)}.`
+              : `Votre pret #${alertLoan.id} arrive a echeance le ${alertLoan.due_at?.slice(0, 10)}. Montant a rembourser : ${formatXOF(alertLoan.amount_due ?? alertLoan.amount)}.`}
+          </Text>
+        </View>
+      ) : null}
 
       {!windowStatus?.open ? (
         <View style={styles.notice}>
@@ -155,6 +169,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  alert: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.md },
+  alertText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
   noticeText: { color: "#7A5B00", fontSize: 13 },
   primaryButton: { backgroundColor: colors.primary, borderRadius: 10, padding: spacing.md, alignItems: "center" },
   buttonDisabled: { opacity: 0.4 },

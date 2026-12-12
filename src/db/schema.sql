@@ -14,14 +14,6 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS bot_sessions (
-  phone_number TEXT PRIMARY KEY,
-  user_id INTEGER REFERENCES users(id),
-  state TEXT NOT NULL DEFAULT 'WELCOME',
-  context_json TEXT NOT NULL DEFAULT '{}',
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
 CREATE TABLE IF NOT EXISTS loans (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   borrower_id INTEGER NOT NULL REFERENCES users(id),
@@ -66,15 +58,15 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS chat_messages (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  phone_number TEXT NOT NULL,
-  direction TEXT NOT NULL CHECK(direction IN ('inbound','outbound')),
-  body TEXT NOT NULL,
+-- Jetons de notification push (Expo), un par appareil.
+CREATE TABLE IF NOT EXISTS push_tokens (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  platform TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_loans_borrower ON loans(borrower_id);
-CREATE INDEX IF NOT EXISTS idx_chat_messages_phone ON chat_messages(phone_number);
+CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_loan ON ledger_entries(loan_id);

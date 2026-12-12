@@ -30,6 +30,13 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-notifications",
+        {
+          "color": "#0B4F3F",
+          "defaultChannel": "default"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Muti a besoin d'acceder a vos photos pour envoyer vos documents KYC.",

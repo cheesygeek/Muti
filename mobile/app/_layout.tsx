@@ -23,6 +23,7 @@ export default function RootLayout() {
         <Stack.Screen name="otp" options={{ title: "Code de verification" }} />
         <Stack.Screen name="register" options={{ title: "Inscription" }} />
         <Stack.Screen name="home" options={{ title: "Muti", headerBackVisible: false }} />
+        <Stack.Screen name="lender" options={{ title: "Muti preteur", headerBackVisible: false }} />
         <Stack.Screen name="loan-request" options={{ title: "Demander un pret" }} />
       </Stack>
       </View>

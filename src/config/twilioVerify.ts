@@ -1,5 +1,5 @@
 // Service Twilio Verify utilise pour l'authentification par OTP SMS de
 // l'app mobile. A creer dans la Console Twilio (Verify > Services) —
-// independant du numero WhatsApp, aucun lien avec le blocage Meta en cours.
+// utilise pour la connexion par code SMS (site web et apps).
 
 export const TWILIO_VERIFY_SERVICE_SID = process.env.TWILIO_VERIFY_SERVICE_SID ?? "";

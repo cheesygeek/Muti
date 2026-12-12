@@ -16,8 +16,8 @@ export default function Splash() {
         return;
       }
       try {
-        await apiGet<{ user: User }>("/api/mobile/me");
-        router.replace("/home");
+        const { user } = await apiGet<{ user: User }>("/api/mobile/me");
+        router.replace(user.role === "lender" ? "/lender" : "/home");
       } catch (err) {
         if (err instanceof ApiError && err.status === 403) {
           router.replace("/register");
