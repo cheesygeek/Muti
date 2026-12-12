@@ -61,7 +61,7 @@ export const mainMenuBorrower: StateModule = {
       return {
         ok: true,
         nextState: "MAIN_MENU_BORROWER",
-        extraLines: ["A bientot sur Soutraly !"],
+        extraLines: ["A bientot sur Muti !"],
       };
     }
 

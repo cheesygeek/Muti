@@ -1,17 +1,19 @@
 {
-  "name": "soutraly-prototype",
+  "name": "muti-prototype",
   "version": "0.1.0",
   "private": true,
-  "description": "Soutraly - prototype de plateforme de micro-credit P2P, simule via un chat web imitant WhatsApp",
+  "description": "Muti - plateforme de micro-credit P2P : API + site web + apps iOS/Android (Expo) + chat de simulation WhatsApp",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc && cp src/db/schema.sql dist/db/schema.sql",
+    "build": "tsc && cp src/db/schema.sql dist/db/schema.sql && npm run build:web",
     "start": "node dist/index.js",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "build:web": "cd mobile && npm ci --no-audit --no-fund && npx expo export --platform web --output-dir ../web-dist",
+    "build:server": "tsc && cp src/db/schema.sql dist/db/schema.sql"
   },
   "dependencies": {
     "better-sqlite3": "^11.3.0",

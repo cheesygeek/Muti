@@ -5,7 +5,7 @@ import { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN } from "../config/whatsapp.js";
 
 // Vit a cote du fichier SQLite par defaut, donc sur le meme volume persistant
 // sans variable d'env supplementaire a configurer sur Railway.
-const dbPath = process.env.DB_PATH ?? "./data/soutraly.db";
+const dbPath = process.env.DB_PATH ?? "./data/muti.db";
 export const KYC_UPLOAD_DIR = process.env.KYC_UPLOAD_DIR ?? join(dirname(dbPath), "kyc-uploads");
 mkdirSync(KYC_UPLOAD_DIR, { recursive: true });
 

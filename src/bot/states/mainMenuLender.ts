@@ -47,7 +47,7 @@ export const mainMenuLender: StateModule = {
       return {
         ok: true,
         nextState: "MAIN_MENU_LENDER",
-        extraLines: ["A bientot sur Soutraly !"],
+        extraLines: ["A bientot sur Muti !"],
       };
     }
 

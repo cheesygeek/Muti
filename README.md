@@ -1,10 +1,22 @@
-# Soutraly — Prototype
+# Muti — Prototype
 
 Depot : [github.com/cheesygeek/Soutraly](https://github.com/cheesygeek/Soutraly)
 
 Plateforme de micro-credit entre particuliers (Cote d'Ivoire, XOF) : les emprunteurs
 demandent un pret de 30 jours (10 000 a 100 000 XOF), les preteurs les financent, la
 plateforme prend des frais et fait office de marketplace + broker.
+
+Muti existe sur quatre canaux, tous branches sur le meme serveur :
+
+| Canal | Dossier | Comment |
+|---|---|---|
+| **Site web** | `mobile/` (export web) | servi par le serveur sur `/` |
+| **App iOS** | `mobile/` | Expo / EAS Build |
+| **App Android** | `mobile/` | Expo / EAS Build |
+| WhatsApp + chat de simulation | `src/bot/`, `public/chat.html` | webhook Twilio + `/chat.html` |
+
+Le site web et les apps iOS/Android partagent **le meme code** (Expo + React
+Native Web, dossier [mobile/](mobile/)).
 
 Le moteur de conversation (`dispatch()`) est partage par deux points d'entree :
 un **chat web** qui imite WhatsApp (pratique pour tester sans telephone) et un
@@ -23,12 +35,14 @@ npm run dev
 
 Le serveur demarre sur `http://localhost:3000` :
 
-- `/` — chat web (entrer un numero de telephone simule pour demarrer une conversation)
+- `/` — site web Muti (export web de l'app Expo, voir [Site web et apps mobiles](#site-web-et-apps-mobiles)) ;
+  tant qu'il n'est pas construit, `/` affiche le chat de simulation
+- `/chat.html` — chat web imitant WhatsApp (entrer un numero de telephone simule pour demarrer une conversation)
 - `/admin.html` — vue de suivi du pilote (utilisateurs, prets, frais collectes),
   protegee par `ADMIN_USERNAME` / `ADMIN_PASSWORD` (a definir dans `.env`, sinon
   impossible de s'y connecter meme en local)
 
-La base de donnees SQLite est creee automatiquement dans `data/soutraly.db` au
+La base de donnees SQLite est creee automatiquement dans `data/muti.db` au
 premier lancement, les justificatifs KYC recus dans `data/kyc-uploads/`.
 
 ## Structure
@@ -42,7 +56,8 @@ src/
   whatsapp/    utilitaires specifiques au canal WhatsApp (normalisation de numero)
   routes/      endpoints Express (chat web, admin, dev, webhook WhatsApp)
   jobs/        verification periodique des prets en retard
-public/        interface de chat (vanilla JS) + dashboard admin
+public/        chat de simulation WhatsApp (chat.html, vanilla JS) + dashboard admin
+mobile/        app Expo : iOS, Android et site web (export dans web-dist/)
 ```
 
 ## Points d'attention
@@ -63,6 +78,40 @@ public/        interface de chat (vanilla JS) + dashboard admin
   participant doit "join" manuellement et les sessions expirent apres 72h
   d'inactivite. Passer a un expediteur WhatsApp de production (Twilio ou Meta
   Cloud API) avant un vrai lancement.
+
+## Site web et apps mobiles
+
+Tout est dans [mobile/](mobile/) (Expo SDK 57, Expo Router). Connexion par OTP SMS
+(Twilio Verify) puis inscription KYC, demande de pret et remboursement.
+
+```bash
+# Site web : construit dans web-dist/ puis servi par le serveur sur /
+npm run build:web
+npm run build:server && npm start        # http://localhost:3000
+
+# Apps iOS / Android en developpement (Expo Go ou simulateur)
+cd mobile && npm ci && npx expo start    # puis i (iOS) ou a (Android)
+```
+
+`npm run build` (utilise par Railway) compile le serveur **et** le site web ;
+le site appelle l'API sur sa propre origine. Les apps natives appellent l'URL
+definie dans `mobile/app.json` (`extra.apiBaseUrl`).
+
+**Builds de store (iOS / Android)** — via [EAS Build](https://docs.expo.dev/build/setup/)
+(config dans [mobile/eas.json](mobile/eas.json)) :
+
+```bash
+npm install --global eas-cli && eas login
+cd mobile
+eas build --platform all --profile preview      # builds de test (APK Android, iOS interne)
+eas build --platform all --profile production   # builds pour les stores
+eas submit --platform all
+```
+
+Prerequis : compte Expo, Apple Developer Program (99 $/an) et Google Play Console
+(25 $ une fois). Identifiants d'app : `com.muti.app` (iOS `bundleIdentifier` et
+Android `package`, dans `mobile/app.json`) — **a verifier/changer avant la
+premiere publication**, ils sont definitifs une fois l'app sur les stores.
 
 ## Tester le parcours de retard sans attendre 30 jours
 
@@ -128,7 +177,7 @@ HTTPS stable (Railway ici).
 2. Ajouter un **Volume** au service, monte sur `/data` (persistance de la base
    SQLite entre les redeploiements).
 3. Variables d'environnement du service :
-   - `DB_PATH=/data/soutraly.db`
+   - `DB_PATH=/data/muti.db`
    - `TWILIO_AUTH_TOKEN=<copie depuis la Console Twilio>`
    - `TWILIO_ACCOUNT_SID=<copie depuis la Console Twilio>`
    - `TWILIO_WHATSAPP_FROM=<numero expediteur, ex: +14155238886 pour le sandbox>`
@@ -173,7 +222,15 @@ curl -X POST https://<domaine>/webhook/whatsapp -d "From=whatsapp:+225...&Body=t
 
 ## Logo
 
-Le logo est dans [branding/soutraly-logo.png](branding/soutraly-logo.png) (1280×1280,
+> **Renommage Soutraly → Muti** : le code, l'UI, les messages du bot et le logo
+> (monogramme « M ») sont renommes. Restent a faire cote plateformes : renommer le
+> depot GitHub (`cheesygeek/Soutraly`) et le service Railway (l'URL
+> `soutraly-production.up.railway.app` est conservee dans `mobile/app.json` et
+> `.env.example` tant qu'elle n'est pas changee). Sur un deploiement existant, la
+> variable `DB_PATH=/data/soutraly.db` continue de fonctionner ; seul le defaut local
+> est devenu `./data/muti.db`.
+
+Le logo est dans [branding/muti-logo.png](branding/muti-logo.png) (1280×1280,
 source editable dans [branding/logo-source.html](branding/logo-source.html), regenerable
 via Chrome headless : `Google Chrome --headless=new --screenshot=out.png --window-size=640,640 --force-device-scale-factor=2 file://.../logo-source.html`).
 
@@ -186,5 +243,6 @@ directement le WhatsApp Business Manager de Meta).
 ## Scripts
 
 - `npm run dev` — serveur de developpement avec rechargement automatique
-- `npm run build` — compilation TypeScript vers `dist/` (copie aussi `schema.sql`)
+- `npm run build` — compile le serveur vers `dist/` (copie aussi `schema.sql`) puis construit le site web (`web-dist/`)
+- `npm run build:server` / `npm run build:web` — chacune des deux etapes separement
 - `npm start` — lance la version compilee

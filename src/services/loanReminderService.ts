@@ -17,7 +17,7 @@ export async function runLoanReminderCheck(): Promise<{ remindersSent: number[];
     const amountDue = getAmountDue(loan);
     const dueDate = loan.due_at ? loan.due_at.slice(0, 10) : "bientot";
     const body =
-      `Bonjour ${borrower.name ?? ""}, votre pret Soutraly #${loan.id} arrive a echeance le ${dueDate}. ` +
+      `Bonjour ${borrower.name ?? ""}, votre pret Muti #${loan.id} arrive a echeance le ${dueDate}. ` +
       `Montant a rembourser : ${formatXOF(amountDue)}. Repondez a ce message sur WhatsApp pour le rembourser.`;
 
     try {

@@ -47,7 +47,7 @@ export function repayLoan(loanId: number): Loan {
     entryType: "platform_revenue",
     amount: platformShare,
     party: "platform",
-    note: "Marge Soutraly (30 % de l'interet)",
+    note: "Marge Muti (30 % de l'interet)",
   });
   addLedgerEntry({
     loanId,

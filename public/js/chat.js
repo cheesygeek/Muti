@@ -1,4 +1,4 @@
-const STORAGE_KEY = "soutraly_phone";
+const STORAGE_KEY = "muti_phone";
 
 const phoneScreen = document.getElementById("phone-screen");
 const chatScreen = document.getElementById("chat-screen");

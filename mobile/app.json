@@ -1,26 +1,30 @@
 {
   "expo": {
-    "name": "Soutraly",
-    "slug": "soutraly-mobile",
-    "scheme": "soutraly",
+    "name": "Muti",
+    "slug": "muti-mobile",
+    "scheme": "muti",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.muti.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B4F3F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.muti.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",
@@ -28,8 +32,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Soutraly a besoin d'acceder a vos photos pour envoyer vos documents KYC.",
-          "cameraPermission": "Soutraly a besoin de l'appareil photo pour prendre une photo de vos documents KYC."
+          "photosPermission": "Muti a besoin d'acceder a vos photos pour envoyer vos documents KYC.",
+          "cameraPermission": "Muti a besoin de l'appareil photo pour prendre une photo de vos documents KYC."
         }
       ]
     ],

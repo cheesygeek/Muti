@@ -4,7 +4,7 @@ export const roleSelect: StateModule = {
   prompt() {
     return {
       lines: [
-        "Bienvenue sur Soutraly !",
+        "Bienvenue sur Muti !",
         "La plateforme qui connecte emprunteurs et preteurs pour des prets de 30 jours.",
         "",
         "Que souhaitez-vous faire ?",

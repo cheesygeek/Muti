@@ -30,7 +30,7 @@ export default function Login() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bienvenue sur Soutraly</Text>
+      <Text style={styles.title}>Bienvenue sur Muti</Text>
       <Text style={styles.subtitle}>Entrez votre numero de telephone pour recevoir un code de verification.</Text>
       <TextInput
         style={styles.input}

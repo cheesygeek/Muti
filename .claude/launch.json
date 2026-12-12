@@ -2,9 +2,20 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "soutraly-dev",
+      "name": "muti-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "muti-built",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "dist/index.js"
+      ],
       "port": 3000
     }
   ]

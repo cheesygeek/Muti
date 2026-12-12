@@ -29,6 +29,6 @@ export function adminAuth(req: Request, res: Response, next: NextFunction): void
     }
   }
 
-  res.set("WWW-Authenticate", 'Basic realm="Soutraly Admin"');
+  res.set("WWW-Authenticate", 'Basic realm="Muti Admin"');
   res.status(401).send("Authentification requise.");
 }

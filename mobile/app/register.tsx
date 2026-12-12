@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image } from "react-native";
+import { Text, TextInput, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { File } from "expo-file-system";
@@ -15,6 +15,16 @@ async function pickDocument(): Promise<PickedDoc | null> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
   if (result.canceled || result.assets.length === 0) return null;
   return result.assets[0];
+}
+
+// Sur le web, le picker fournit directement un objet File du navigateur ;
+// sur iOS/Android on passe par expo-file-system (voir apiUpload).
+function appendDoc(formData: FormData, field: string, doc: PickedDoc, fallbackName: string) {
+  if (Platform.OS === "web" && doc.file) {
+    (formData as any).append(field, doc.file, doc.fileName ?? fallbackName);
+  } else {
+    formData.append(field, new File(doc.uri));
+  }
 }
 
 function DocPicker({
@@ -65,8 +75,8 @@ export default function Register() {
     try {
       const formData = new FormData();
       formData.append("name", name.trim());
-      formData.append("idDocument", new File(idDoc.uri));
-      formData.append("contractDocument", new File(contractDoc.uri));
+      appendDoc(formData, "idDocument", idDoc, "piece-identite.jpg");
+      appendDoc(formData, "contractDocument", contractDoc, "contrat.jpg");
 
       await apiUpload<{ user: User }>("/api/mobile/register", formData);
       router.replace("/home");
