@@ -9,11 +9,44 @@ import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
 import { colors, spacing } from "../src/theme";
-import { formatXOF, STATUS_LABELS, daysUntil } from "../src/format";
+import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
 
 // Meme seuil que les rappels SMS/push envoyes par le serveur.
 const REMINDER_DAYS = 2;
+
+const PILL: Record<string, { bg: string; fg: string }> = {
+  requested: { bg: "#FBF3D9", fg: "#7A5B00" },
+  active: { bg: "#E3F4E8", fg: colors.success },
+  late: { bg: "#FDE7E5", fg: colors.danger },
+  repaid: { bg: "#ECEFEE", fg: colors.textMuted },
+  cancelled: { bg: "#ECEFEE", fg: colors.textMuted },
+};
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+// Avancement du pret dans ses 30 jours (0 a 1).
+function progressOf(loan: Loan): number {
+  if (!loan.funded_at || !loan.due_at) return 0;
+  const start = parseDate(loan.funded_at).getTime();
+  const end = new Date(loan.due_at).getTime();
+  return Math.min(1, Math.max(0, (Date.now() - start) / (end - start)));
+}
+
+function dueText(loan: Loan): string {
+  if (!loan.due_at) return "";
+  const d = daysUntil(loan.due_at);
+  if (loan.status === "late" || d < 0) return `Echeance depassee · ${formatDate(loan.due_at)}`;
+  if (d === 0) return "Echeance aujourd'hui";
+  return `Echeance dans ${d} jour${d > 1 ? "s" : ""} · ${formatDate(loan.due_at)}`;
+}
 
 export default function Home() {
   const router = useRouter();
@@ -22,6 +55,7 @@ export default function Home() {
   const [windowStatus, setWindowStatus] = useState<LoanWindowStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [repayingId, setRepayingId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,7 +87,6 @@ export default function Home() {
   );
 
   const pending = usePendingPayments(load);
-  const [error, setError] = useState<string | null>(null);
 
   // Le pret n'est solde qu'une fois le paiement Wave confirme.
   async function repay(loan: Loan) {
@@ -85,14 +118,19 @@ export default function Home() {
     );
   }
 
-  const repayable = loans.find((l) => l.status === "active" || l.status === "late");
+  const current = loans.find((l) => l.status === "active" || l.status === "late");
+  const waiting = loans.find((l) => l.status === "requested");
+  const canRequest = Boolean(windowStatus?.open) && !current && !waiting;
+  const repaidLoans = loans.filter((l) => l.status === "repaid");
+  const totalBorrowed = loans
+    .filter((l) => l.status !== "requested" && l.status !== "cancelled")
+    .reduce((s, l) => s + l.amount, 0);
   // Alerte dans l'app : pret en retard ou arrivant a echeance sous peu.
-  const alertLoan = loans.find(
-    (l) =>
-      l.status === "late" ||
-      (l.status === "active" && l.due_at !== null && daysUntil(l.due_at) <= REMINDER_DAYS)
-  );
-  const canRequest = windowStatus?.open && !repayable;
+  const alertLoan =
+    current && (current.status === "late" || (current.due_at !== null && daysUntil(current.due_at) <= REMINDER_DAYS))
+      ? current
+      : undefined;
+  const history = loans.filter((l) => l !== current);
 
   return (
     <ScrollView
@@ -100,83 +138,154 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
       <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
-      <EmailBanner verified={Boolean(user?.email_verified_at)} />
+      <Text style={styles.greetingSub}>Empruntez de 10 000 a 100 000 XOF et remboursez a 30 jours.</Text>
 
+      <EmailBanner verified={Boolean(user?.email_verified_at)} />
       <PaymentBanner payments={pending.payments} mode={pending.mode} onCancel={pending.cancel} />
+
       {error ? (
-        <View style={styles.alert}>
-          <Text style={styles.alertText}>{error}</Text>
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : null}
+
+      {/* Carte principale : pret en cours, ou invitation a emprunter */}
+      <View style={styles.hero}>
+        {current ? (
+          <>
+            <Text style={styles.heroLabel}>{current.status === "late" ? "Pret en retard" : "A rembourser"}</Text>
+            <Text style={styles.heroValue}>{formatXOF(current.amount_due ?? current.amount)}</Text>
+            <Text style={[styles.heroSub, current.status === "late" && styles.heroSubLate]}>{dueText(current)}</Text>
+            <View style={styles.heroTrack}>
+              <View
+                style={[
+                  styles.heroTrackFill,
+                  {
+                    width: `${Math.round(progressOf(current) * 100)}%`,
+                    backgroundColor: current.status === "late" ? "#FF8A80" : colors.accent,
+                  },
+                ]}
+              />
+            </View>
+            <Pressable
+              style={[styles.heroButton, repayingId === current.id && styles.buttonBusy]}
+              onPress={() => repay(current)}
+              disabled={repayingId === current.id}
+            >
+              {repayingId === current.id ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <Text style={styles.heroButtonText}>Rembourser avec Wave</Text>
+              )}
+            </Pressable>
+          </>
+        ) : waiting ? (
+          <>
+            <Text style={styles.heroLabel}>Demande en cours</Text>
+            <Text style={styles.heroValue}>{formatXOF(waiting.amount)}</Text>
+            <Text style={styles.heroSub}>En attente d'un preteur. Vous serez prevenu des qu'elle est financee.</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.heroLabel}>Pret disponible</Text>
+            <Text style={styles.heroValue}>10 000 a 100 000 XOF</Text>
+            <Text style={styles.heroSub}>Cout de 1,9 % pour 30 jours, affiche avant de valider.</Text>
+            <Pressable
+              style={[styles.heroButton, !canRequest && styles.buttonDisabled]}
+              disabled={!canRequest}
+              onPress={() => router.push("/loan-request")}
+            >
+              <Text style={styles.heroButtonText}>Demander un pret</Text>
+            </Pressable>
+          </>
+        )}
+        <View style={styles.statsRow}>
+          <Stat value={formatXOF(totalBorrowed)} label="Total emprunte" />
+          <View style={styles.statDivider} />
+          <Stat value={String(repaidLoans.length)} label={repaidLoans.length > 1 ? "Prets rembourses" : "Pret rembourse"} />
+          <View style={styles.statDivider} />
+          <Stat value={String(loans.length)} label={loans.length > 1 ? "Demandes" : "Demande"} />
+        </View>
+      </View>
 
       {alertLoan ? (
         <View style={styles.alert}>
           <Text style={styles.alertText}>
             {alertLoan.status === "late"
-              ? `Votre pret #${alertLoan.id} est en retard. Montant a rembourser : ${formatXOF(alertLoan.amount_due ?? alertLoan.amount)}.`
-              : `Votre pret #${alertLoan.id} arrive a echeance le ${alertLoan.due_at?.slice(0, 10)}. Montant a rembourser : ${formatXOF(alertLoan.amount_due ?? alertLoan.amount)}.`}
+              ? `Votre pret #${alertLoan.id} est en retard. Remboursez des que possible pour eviter des frais.`
+              : `Votre pret #${alertLoan.id} arrive bientot a echeance. Pensez a le rembourser.`}
           </Text>
         </View>
       ) : null}
 
       {!windowStatus?.open ? (
         <View style={styles.notice}>
+          <Text style={styles.noticeTitle}>Demandes fermees pour le moment</Text>
           <Text style={styles.noticeText}>
-            Les demandes de pret sont fermees en ce moment. Elles rouvrent le {windowStatus?.openDay} de chaque
-            mois, jusqu'au {windowStatus?.closeDay} du mois suivant.
+            Les demandes de pret ouvrent le {windowStatus?.openDay} de chaque mois, jusqu'au {windowStatus?.closeDay} du mois
+            suivant.
+          </Text>
+        </View>
+      ) : (current || waiting) && !alertLoan ? (
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            {current
+              ? "Remboursez votre pret en cours avant d'en redemander un."
+              : "Une seule demande a la fois : attendez qu'elle soit financee."}
           </Text>
         </View>
       ) : null}
 
-      <Pressable
-        style={[styles.primaryButton, !canRequest && styles.buttonDisabled]}
-        disabled={!canRequest}
-        onPress={() => router.push("/loan-request")}
-      >
-        <Text style={styles.primaryButtonText}>Demander un pret</Text>
-      </Pressable>
-      {repayable ? (
-        <Text style={styles.hint}>Un remboursement est en attente — remboursez-le avant d'en redemander un.</Text>
-      ) : null}
-
-      <Text style={styles.sectionTitle}>Vos prets</Text>
-      {loans.length === 0 ? (
-        <Text style={styles.emptyText}>Vous n'avez encore aucun pret.</Text>
+      {/* Historique */}
+      <Text style={styles.sectionTitle}>{current ? "Autres prets" : "Vos prets"}</Text>
+      {history.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>{current ? "Aucun autre pret" : "Pas encore de pret"}</Text>
+          <Text style={styles.emptyText}>
+            {current
+              ? "Vos prets precedents apparaitront ici une fois rembourses."
+              : "Faites une demande : un preteur la finance, les fonds arrivent sur votre compte Wave, et vous remboursez a 30 jours."}
+          </Text>
+        </View>
       ) : (
-        loans.map((loan) => (
-          <View key={loan.id} style={styles.loanCard}>
-            <View style={styles.loanCardHeader}>
-              <Text style={styles.loanAmount}>{formatXOF(loan.amount)}</Text>
-              <Text style={styles.loanStatus}>{STATUS_LABELS[loan.status] ?? loan.status}</Text>
+        history.map((loan) => {
+          const pill = PILL[loan.status] ?? PILL.requested;
+          return (
+            <View key={loan.id} style={styles.card}>
+              <View style={styles.cardTop}>
+                <Text style={styles.amount}>{formatXOF(loan.amount)}</Text>
+                <View style={[styles.pill, { backgroundColor: pill.bg }]}>
+                  <Text style={[styles.pillText, { color: pill.fg }]}>{STATUS_LABELS[loan.status] ?? loan.status}</Text>
+                </View>
+              </View>
+              {loan.status === "repaid" && loan.repaid_at ? (
+                <Text style={styles.meta}>Rembourse le {formatDate(loan.repaid_at)}</Text>
+              ) : loan.status === "requested" ? (
+                <Text style={styles.meta}>Demande du {formatDate(loan.requested_at)}</Text>
+              ) : null}
+              {loan.interest_amount !== null && loan.status !== "cancelled" ? (
+                <Text style={styles.meta}>
+                  Cout du pret : <Text style={styles.metaStrong}>{formatXOF(loan.interest_amount)}</Text> (1,9 %)
+                </Text>
+              ) : null}
             </View>
-            {loan.due_at ? (
-              <Text style={styles.loanMeta}>Echeance : {loan.due_at.slice(0, 10)}</Text>
-            ) : null}
-            {loan.amount_due !== undefined && (loan.status === "active" || loan.status === "late") ? (
-              <Text style={styles.loanMeta}>A rembourser : {formatXOF(loan.amount_due)}</Text>
-            ) : null}
-            {(loan.status === "active" || loan.status === "late") ? (
-              <Pressable
-                style={styles.repayButton}
-                onPress={() => repay(loan)}
-                disabled={repayingId === loan.id}
-              >
-                {repayingId === loan.id ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.repayButtonText}>Rembourser avec Wave</Text>
-                )}
-              </Pressable>
-            ) : null}
-          </View>
-        ))
+          );
+        })
       )}
 
-      <Pressable style={styles.logoutButton} onPress={() => router.push("/change-password")}>
-        <Text style={styles.logoutText}>Changer le mot de passe</Text>
+      {/* Comment ca marche */}
+      <View style={styles.howto}>
+        <Text style={styles.howtoTitle}>Comment ca marche</Text>
+        <Text style={styles.howtoLine}>• Vous demandez un pret ; un preteur le finance en entier.</Text>
+        <Text style={styles.howtoLine}>• Les fonds arrivent sur votre compte Wave.</Text>
+        <Text style={styles.howtoLine}>• A 30 jours, vous remboursez le montant et 1,9 % de cout, avec Wave.</Text>
+      </View>
+
+      <Pressable style={styles.footerLink} onPress={() => router.push("/change-password")}>
+        <Text style={styles.footerLinkText}>Changer le mot de passe</Text>
       </Pressable>
-      <Pressable style={[styles.logoutButton, { marginTop: spacing.md }]} onPress={logout}>
-        <Text style={styles.logoutText}>Se deconnecter</Text>
+      <Pressable style={styles.footerLink} onPress={logout}>
+        <Text style={styles.footerLinkText}>Se deconnecter</Text>
       </Pressable>
     </ScrollView>
   );
@@ -184,43 +293,79 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
-  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
-  greeting: { fontSize: 22, fontWeight: "700", color: colors.primary, marginBottom: spacing.md },
-  notice: {
-    backgroundColor: "#FFF4D6",
+  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
+  greeting: { fontSize: 24, fontWeight: "800", color: colors.primary },
+  greetingSub: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.md },
+
+  hero: { backgroundColor: colors.primary, borderRadius: 16, padding: spacing.lg, marginBottom: spacing.md },
+  heroLabel: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 },
+  heroValue: { color: "#fff", fontSize: 30, fontWeight: "800", marginTop: spacing.xs },
+  heroSub: { color: colors.accent, fontSize: 13, marginTop: spacing.xs, fontWeight: "600" },
+  heroSubLate: { color: "#FF8A80" },
+  heroTrack: { height: 6, backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 3, overflow: "hidden", marginTop: spacing.md },
+  heroTrackFill: { height: 6, borderRadius: 3 },
+  heroButton: {
+    backgroundColor: colors.accent,
     borderRadius: 10,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    paddingVertical: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: spacing.md,
   },
-  alert: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.md },
-  alertText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
-  noticeText: { color: "#7A5B00", fontSize: 13 },
-  primaryButton: { backgroundColor: colors.primary, borderRadius: 10, padding: spacing.md, alignItems: "center" },
+  heroButtonText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
   buttonDisabled: { opacity: 0.4 },
-  primaryButtonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  hint: { fontSize: 12, color: colors.textMuted, marginTop: spacing.xs },
-  sectionTitle: { fontSize: 16, fontWeight: "700", marginTop: spacing.lg, marginBottom: spacing.sm, color: colors.text },
-  emptyText: { color: colors.textMuted },
-  loanCard: {
+  buttonBusy: { opacity: 0.7 },
+  statsRow: {
+    flexDirection: "row",
+    marginTop: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.18)",
+  },
+  stat: { flex: 1 },
+  statValue: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  statLabel: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginTop: 2 },
+  statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.18)", marginHorizontal: spacing.sm },
+
+  errorBox: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
+  errorText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
+  alert: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
+  alertText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
+  notice: { backgroundColor: "#FFF4D6", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
+  noticeTitle: { color: "#7A5B00", fontSize: 13, fontWeight: "800", marginBottom: 2 },
+  noticeText: { color: "#7A5B00", fontSize: 13, lineHeight: 18 },
+
+  sectionTitle: { fontSize: 17, fontWeight: "800", color: colors.text, marginTop: spacing.lg, marginBottom: spacing.sm },
+  empty: {
     backgroundColor: colors.card,
-    borderRadius: 10,
+    borderRadius: 12,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: "dashed",
+  },
+  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginBottom: spacing.xs },
+  emptyText: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
     padding: spacing.md,
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  loanCardHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
-  loanAmount: { fontWeight: "700", fontSize: 16, color: colors.text },
-  loanStatus: { fontSize: 13, color: colors.primary, fontWeight: "600" },
-  loanMeta: { fontSize: 13, color: colors.textMuted },
-  repayButton: {
-    backgroundColor: colors.accent,
-    borderRadius: 8,
-    padding: spacing.sm,
-    alignItems: "center",
-    marginTop: spacing.sm,
-  },
-  repayButtonText: { color: colors.primary, fontWeight: "700" },
-  logoutButton: { marginTop: spacing.xl, alignItems: "center" },
-  logoutText: { color: colors.textMuted, fontSize: 13 },
+  cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
+  amount: { fontWeight: "800", fontSize: 20, color: colors.text },
+  meta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  metaStrong: { color: colors.text, fontWeight: "700" },
+  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  pillText: { fontSize: 12, fontWeight: "700" },
+
+  howto: { backgroundColor: "#E9F1EE", borderRadius: 12, padding: spacing.md, marginTop: spacing.lg },
+  howtoTitle: { fontWeight: "800", color: colors.primary, marginBottom: spacing.xs },
+  howtoLine: { fontSize: 13, color: colors.text, lineHeight: 20 },
+
+  footerLink: { marginTop: spacing.lg, alignItems: "center" },
+  footerLinkText: { color: colors.textMuted, fontSize: 13 },
 });
