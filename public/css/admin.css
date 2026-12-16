@@ -122,3 +122,16 @@ tr:last-child td {
 .status-repaid { background: #d4edda; color: #155724; }
 .status-late { background: #f8d7da; color: #721c24; }
 .status-cancelled { background: #e2e3e5; color: #383d41; }
+
+.table-scroll { overflow-x: auto; }
+.mode-note { font-size: 12px; font-weight: 600; color: #8a6d3b; margin-left: 6px; }
+.summary .card.alert { background: #f8d7da; }
+.summary .card.alert .value, .summary .card.alert .label { color: #721c24; }
+tr.needs-attention td { background: #fdecee; }
+tr.needs-attention strong { color: #721c24; }
+td code { font-size: 11px; color: #666; }
+.pay-pending { background: #fff3cd; color: #8a6d3b; }
+.pay-succeeded { background: #d4edda; color: #155724; }
+.pay-failed { background: #f8d7da; color: #721c24; }
+.pay-expired { background: #e2e3e5; color: #383d41; }
+.pay-refunded { background: #d1ecf1; color: #0c5460; }
