@@ -120,8 +120,9 @@ premiere publication**, ils sont definitifs une fois l'app sur les stores.
 
 ## Tester le parcours de retard sans attendre 30 jours
 
-Des endpoints dev (non proteges, a ne pas exposer en production) permettent de
-forcer le passage en retard :
+Des endpoints dev (non proteges) permettent de forcer le passage en retard. Ils
+n'existent que si le serveur est lance avec `NODE_ENV=development` (ex.
+`NODE_ENV=development npm run dev`) ; en production ils repondent 404.
 
 ```bash
 # Antidater l'echeance d'un pret

@@ -46,7 +46,10 @@ if (hasWebApp) {
 app.use(express.static(publicDir));
 
 app.use("/api/admin", adminRouter);
-app.use("/api/dev", devRouter);
+// Routes de test sans authentification (antidater une echeance, forcer les
+// controles) : actives uniquement quand NODE_ENV vaut explicitement
+// "development". Desactivees en production et si la variable est absente.
+if (process.env.NODE_ENV === "development") app.use("/api/dev", devRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/mobile", mobileApiRouter);
 // Faux Wave (mode test uniquement) : page de paiement simulee.

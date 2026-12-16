@@ -6,6 +6,7 @@ data/*.db-journal
 data/*.db-wal
 data/*.db-shm
 data/kyc-uploads/
+data/jwt-secret
 .env
 *.log
 web-dist/
