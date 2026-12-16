@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, RefreshControl } from "react-native";
-import { useRouter, useFocusEffect } from "expo-router";
+import { View, Text, StyleSheet, ScrollView, RefreshControl } from "react-native";
+import { useRouter, useFocusEffect, Stack } from "expo-router";
 import { apiGet, apiPost } from "../src/api/client";
 import { logout as signOut } from "../src/api/auth";
 import { EmailBanner } from "../src/components/EmailBanner";
@@ -11,6 +11,7 @@ import { openCheckout } from "../src/payments";
 import { colors, spacing } from "../src/theme";
 import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
+import { ActionButton, AccountMenu, DashboardSkeleton, SkeletonHandoff, initialsOf } from "../src/components/motion";
 
 // Meme seuil que les rappels SMS/push envoyes par le serveur.
 const REMINDER_DAYS = 2;
@@ -110,14 +111,6 @@ export default function Home() {
     router.replace("/login");
   }
 
-  if (loading && !user) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
   const current = loans.find((l) => l.status === "active" || l.status === "late");
   const waiting = loans.find((l) => l.status === "requested");
   const canRequest = Boolean(windowStatus?.open) && !current && !waiting;
@@ -133,6 +126,20 @@ export default function Home() {
   const history = loans.filter((l) => l !== current);
 
   return (
+    <SkeletonHandoff ready={user !== null} skeleton={<DashboardSkeleton />}>
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <AccountMenu
+            initials={initialsOf(user?.first_name, user?.last_name, user?.name)}
+            items={[
+              { label: "Changer le mot de passe", onPress: () => router.push("/change-password") },
+              { label: "Se deconnecter", onPress: logout, danger: true },
+            ]}
+          />
+        ),
+      }}
+    />
     <ScrollView
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
@@ -167,17 +174,12 @@ export default function Home() {
                 ]}
               />
             </View>
-            <Pressable
-              style={[styles.heroButton, repayingId === current.id && styles.buttonBusy]}
+            <ActionButton
+              hold
+              label="Rembourser avec Wave"
               onPress={() => repay(current)}
-              disabled={repayingId === current.id}
-            >
-              {repayingId === current.id ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : (
-                <Text style={styles.heroButtonText}>Rembourser avec Wave</Text>
-              )}
-            </Pressable>
+              loading={repayingId === current.id}
+            />
           </>
         ) : waiting ? (
           <>
@@ -190,13 +192,7 @@ export default function Home() {
             <Text style={styles.heroLabel}>Pret disponible</Text>
             <Text style={styles.heroValue}>10 000 a 100 000 XOF</Text>
             <Text style={styles.heroSub}>Cout de 1,9 % pour 30 jours, affiche avant de valider.</Text>
-            <Pressable
-              style={[styles.heroButton, !canRequest && styles.buttonDisabled]}
-              disabled={!canRequest}
-              onPress={() => router.push("/loan-request")}
-            >
-              <Text style={styles.heroButtonText}>Demander un pret</Text>
-            </Pressable>
+            <ActionButton label="Demander un pret" disabled={!canRequest} onPress={() => router.push("/loan-request")} />
           </>
         )}
         <View style={styles.statsRow}>
@@ -280,19 +276,12 @@ export default function Home() {
         <Text style={styles.howtoLine}>• Les fonds arrivent sur votre compte Wave.</Text>
         <Text style={styles.howtoLine}>• A 30 jours, vous remboursez le montant et 1,9 % de cout, avec Wave.</Text>
       </View>
-
-      <Pressable style={styles.footerLink} onPress={() => router.push("/change-password")}>
-        <Text style={styles.footerLinkText}>Changer le mot de passe</Text>
-      </Pressable>
-      <Pressable style={styles.footerLink} onPress={logout}>
-        <Text style={styles.footerLinkText}>Se deconnecter</Text>
-      </Pressable>
     </ScrollView>
+    </SkeletonHandoff>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
   greeting: { fontSize: 24, fontWeight: "800", color: colors.primary },
   greetingSub: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.md },
@@ -304,17 +293,6 @@ const styles = StyleSheet.create({
   heroSubLate: { color: "#FF8A80" },
   heroTrack: { height: 6, backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 3, overflow: "hidden", marginTop: spacing.md },
   heroTrackFill: { height: 6, borderRadius: 3 },
-  heroButton: {
-    backgroundColor: colors.accent,
-    borderRadius: 10,
-    paddingVertical: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: spacing.md,
-  },
-  heroButtonText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
-  buttonDisabled: { opacity: 0.4 },
-  buttonBusy: { opacity: 0.7 },
   statsRow: {
     flexDirection: "row",
     marginTop: spacing.lg,
@@ -366,6 +344,4 @@ const styles = StyleSheet.create({
   howtoTitle: { fontWeight: "800", color: colors.primary, marginBottom: spacing.xs },
   howtoLine: { fontSize: 13, color: colors.text, lineHeight: 20 },
 
-  footerLink: { marginTop: spacing.lg, alignItems: "center" },
-  footerLinkText: { color: colors.textMuted, fontSize: 13 },
 });

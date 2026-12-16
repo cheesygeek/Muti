@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { register, homeRouteFor, errorMessage, MIN_PASSWORD_LENGTH } from "../src/api/auth";
 import { Field, PasswordField, Button, ErrorBox, LinkText } from "../src/components/ui";
 import { HomeLink } from "../src/components/HomeLink";
+import { PillSelector } from "../src/components/motion";
 import { colors, spacing } from "../src/theme";
 
 type Role = "borrower" | "lender";
@@ -52,23 +53,15 @@ export default function Register() {
       <Text style={styles.subtitle}>Rejoignez Muti en quelques minutes.</Text>
 
       <Text style={styles.label}>Je souhaite</Text>
-      <View style={styles.roleRow}>
-        {(
-          [
-            ["borrower", "Emprunter"],
-            ["lender", "Preter"],
-          ] as const
-        ).map(([value, label]) => (
-          <Pressable
-            key={value}
-            style={[styles.roleOption, role === value && styles.roleOptionActive]}
-            onPress={() => setRole(value)}
-            disabled={loading}
-          >
-            <Text style={[styles.roleText, role === value && styles.roleTextActive]}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <PillSelector
+        options={[
+          ["borrower", "Emprunter"],
+          ["lender", "Preter"],
+        ]}
+        value={role}
+        onChange={setRole}
+        disabled={loading}
+      />
 
       <View style={styles.nameRow}>
         <View style={{ flex: 1 }}>
@@ -137,19 +130,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: "700", color: colors.primary },
   subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg, marginTop: spacing.xs },
   label: { fontSize: 13, fontWeight: "600", color: colors.text, marginBottom: spacing.xs },
-  roleRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
-  roleOption: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: spacing.md,
-    alignItems: "center",
-    backgroundColor: colors.card,
-  },
-  roleOptionActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  roleText: { fontWeight: "600", color: colors.text },
-  roleTextActive: { color: "#fff" },
   nameRow: { flexDirection: "row", gap: spacing.sm },
   loginRow: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.lg },
   muted: { color: colors.textMuted, fontSize: 14 },

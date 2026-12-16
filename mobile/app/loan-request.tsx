@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { apiPost } from "../src/api/client";
 import type { Loan } from "../src/api/types";
 import { colors, spacing } from "../src/theme";
+import { ActionButton } from "../src/components/motion";
 
 // Correspond a src/config/interestModel.ts / loanRules.ts cote serveur.
 // Le serveur reste la source de verite - ceci n'est qu'un apercu instantane.
@@ -72,9 +73,7 @@ export default function LoanRequest() {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable style={styles.button} onPress={submit} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Confirmer la demande</Text>}
-      </Pressable>
+      <ActionButton tone="primary" label="Confirmer la demande" loadingLabel="Envoi de la demande…" onPress={submit} loading={loading} />
     </View>
   );
 }
@@ -106,6 +105,4 @@ const styles = StyleSheet.create({
   previewTotalLabel: { color: colors.primary, fontWeight: "700", fontSize: 14 },
   previewTotalValue: { color: colors.primary, fontWeight: "700", fontSize: 14 },
   error: { color: colors.danger, marginBottom: spacing.md },
-  button: { backgroundColor: colors.primary, borderRadius: 10, padding: spacing.md, alignItems: "center" },
-  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
 });

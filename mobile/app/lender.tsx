@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, RefreshControl } from "react-native";
-import { useRouter, useFocusEffect } from "expo-router";
+import { View, Text, Pressable, StyleSheet, ScrollView, RefreshControl } from "react-native";
+import { useRouter, useFocusEffect, Stack } from "expo-router";
 import { apiGet, apiPost } from "../src/api/client";
 import { logout as signOut } from "../src/api/auth";
 import { EmailBanner } from "../src/components/EmailBanner";
@@ -11,6 +11,7 @@ import { openCheckout } from "../src/payments";
 import { colors, spacing } from "../src/theme";
 import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
+import { ActionButton, AccountMenu, DashboardSkeleton, SkeletonHandoff, initialsOf } from "../src/components/motion";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -115,14 +116,6 @@ export default function Lender() {
     router.replace("/login");
   }
 
-  if (loading && !user) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
   // Synthese du portefeuille.
   const running = fundings.filter((f) => f.status === "active" || f.status === "late");
   const committed = running.reduce((sum, f) => sum + f.amount, 0);
@@ -130,6 +123,20 @@ export default function Lender() {
   const earned = fundings.filter((f) => f.status === "repaid").reduce((sum, f) => sum + (f.expected_return - f.amount), 0);
 
   return (
+    <SkeletonHandoff ready={user !== null} skeleton={<DashboardSkeleton />}>
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <AccountMenu
+            initials={initialsOf(user?.first_name, user?.last_name, user?.name)}
+            items={[
+              { label: "Changer le mot de passe", onPress: () => router.push("/change-password") },
+              { label: "Se deconnecter", onPress: logout, danger: true },
+            ]}
+          />
+        ),
+      }}
+    />
     <ScrollView
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
@@ -202,18 +209,18 @@ export default function Lender() {
                     {formatXOF(r.amount + r.lender_return)} sur votre compte Wave a l'echeance.
                     {pending.mode === "mock" ? " (Mode test : simulation, aucun argent reel.)" : ""}
                   </Text>
-                  <View style={styles.confirmRow}>
-                    <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => setConfirmId(null)} disabled={fundingId !== null}>
-                      <Text style={styles.btnGhostText}>Annuler</Text>
-                    </Pressable>
-                    <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => fund(r)} disabled={fundingId !== null}>
-                      {fundingId === r.id ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <Text style={styles.btnPrimaryText}>Payer avec Wave</Text>
-                      )}
-                    </Pressable>
-                  </View>
+                  {/* Paiement reel : on demande un appui maintenu plutot qu'un simple toucher. */}
+                  <ActionButton
+                    hold
+                    tone="primary"
+                    label={`Payer ${formatXOF(r.amount)} avec Wave`}
+                    onPress={() => fund(r)}
+                    loading={fundingId === r.id}
+                    disabled={fundingId !== null && fundingId !== r.id}
+                  />
+                  <Pressable style={styles.cancelLink} onPress={() => setConfirmId(null)} disabled={fundingId !== null} hitSlop={8}>
+                    <Text style={styles.btnGhostText}>Annuler</Text>
+                  </Pressable>
                 </View>
               ) : (
                 <Pressable style={[styles.btn, styles.btnAccent]} onPress={() => setConfirmId(r.id)}>
@@ -273,19 +280,12 @@ export default function Lender() {
         <Text style={styles.howtoLine}>• A 30 jours, vous recevez le capital et la moitie des interets, sur votre compte Wave.</Text>
         <Text style={styles.howtoLine}>• L'identite des emprunteurs reste confidentielle : seul Muti la connait.</Text>
       </View>
-
-      <Pressable style={styles.footerLink} onPress={() => router.push("/change-password")}>
-        <Text style={styles.footerLinkText}>Changer le mot de passe</Text>
-      </Pressable>
-      <Pressable style={styles.footerLink} onPress={logout}>
-        <Text style={styles.footerLinkText}>Se deconnecter</Text>
-      </Pressable>
     </ScrollView>
+    </SkeletonHandoff>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
   greeting: { fontSize: 24, fontWeight: "800", color: colors.primary },
   greetingSub: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.md },
@@ -348,18 +348,13 @@ const styles = StyleSheet.create({
   btn: { borderRadius: 10, paddingVertical: 12, alignItems: "center", justifyContent: "center", marginTop: spacing.md },
   btnAccent: { backgroundColor: colors.accent },
   btnAccentText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
-  btnPrimary: { backgroundColor: colors.primary, flex: 1 },
-  btnPrimaryText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  btnGhost: { borderWidth: 1, borderColor: colors.border, flex: 1, backgroundColor: colors.card },
-  btnGhostText: { color: colors.text, fontWeight: "600", fontSize: 15 },
+  btnGhostText: { color: colors.textMuted, fontWeight: "600", fontSize: 14 },
+  cancelLink: { alignSelf: "center", marginTop: spacing.sm, paddingVertical: spacing.xs },
   confirmBox: { marginTop: spacing.sm, backgroundColor: "#F4F6F5", borderRadius: 10, padding: spacing.md },
   confirmText: { fontSize: 13, color: colors.text, lineHeight: 19 },
-  confirmRow: { flexDirection: "row", gap: spacing.sm },
 
   howto: { backgroundColor: "#E9F1EE", borderRadius: 12, padding: spacing.md, marginTop: spacing.lg },
   howtoTitle: { fontWeight: "800", color: colors.primary, marginBottom: spacing.xs },
   howtoLine: { fontSize: 13, color: colors.text, lineHeight: 20 },
 
-  footerLink: { marginTop: spacing.lg, alignItems: "center" },
-  footerLinkText: { color: colors.textMuted, fontSize: 13 },
 });
