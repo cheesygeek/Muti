@@ -365,3 +365,65 @@ section { position: relative; }
   .btn[data-magnetic], .btn[data-magnetic] > span { transform: none !important; }
   .phone { rotate: none; translate: none; }
 }
+
+/* ---------- Effets du hero : split-flap, vue eclatee, lettres magnetiques ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.nowrap { white-space: nowrap; }
+
+/* Split-flap : chaque caractere est une plaquette coupee en deux ; la moitie
+   haute de l'ancien caractere bascule, puis la moitie basse du nouveau retombe. */
+.flap-board { display: inline-flex; gap: var(--fl-gap, .06em); vertical-align: baseline; }
+.fl { position: relative; display: inline-block; perspective: 4em; min-width: var(--fl-w, .62em); text-align: center; border-radius: var(--fl-r, .12em); }
+.fl-sizer { visibility: hidden; display: block; padding: 0 var(--fl-pad, .05em); }
+.fl-s { position: absolute; inset: 0; display: block; padding: 0 var(--fl-pad, .05em); background: var(--fl-bg); border-radius: inherit; backface-visibility: hidden; }
+.fl-top, .fl-ft { clip-path: inset(0 0 50% 0); }
+.fl-bot, .fl-fb { clip-path: inset(50% 0 0 0); }
+.fl-ft, .fl-fb { visibility: hidden; }
+.fl::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; background: var(--fl-hinge, rgba(0, 0, 0, .25)); pointer-events: none; }
+.fl.gap { min-width: .24em; background: none; }
+.fl.gap::after, .fl.gap .fl-s { display: none; }
+.fl.go .fl-ft { visibility: visible; animation: flDown var(--fl-d, 90ms) ease-in forwards; }
+.fl.go .fl-fb { visibility: visible; animation: flUp var(--fl-d, 90ms) cubic-bezier(.3, 1.6, .6, 1) var(--fl-d, 90ms) both; }
+@keyframes flDown { from { transform: rotateX(0deg); } to { transform: rotateX(-90deg); filter: brightness(.7); } }
+@keyframes flUp { from { transform: rotateX(90deg); filter: brightness(1.25); } to { transform: rotateX(0deg); } }
+
+/* Mot du titre */
+.flap-word { color: var(--gold); }
+.flap-word .flap-board { --fl-bg: #13614E; --fl-hinge: rgba(4, 36, 28, .6); --fl-w: .5em; --fl-gap: .04em; --fl-pad: .04em; --fl-d: 70ms; }
+.flap-word .fl { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 .06em .14em rgba(0, 0, 0, .25); }
+.flap-word .fl.blank { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.flap-word .fl.space { min-width: .32em; }
+
+/* Total du simulateur */
+.sim-total .flap-board { --fl-bg: #0E5D4A; --fl-hinge: rgba(3, 30, 23, .6); --fl-w: .64em; --fl-gap: .08em; --fl-r: .16em; --fl-d: 80ms; margin-right: .2em; }
+
+/* Vue eclatee du telephone : --x passe de 0 (assemble) a 1 (eclate) au defilement. */
+@property --x { syntax: "<number>"; inherits: true; initial-value: 0; }
+.hero-visual { --x: 0; perspective: 1500px; transition: --x .18s ease-out; }
+.hero-visual.intro { transition: --x 1.5s cubic-bezier(.2, .75, .15, 1); }
+.hero-visual.no-tr { transition: none; }
+.phone-rig { transform-style: preserve-3d; transform: rotateX(calc(var(--x) * 42deg)) rotateY(calc(var(--x) * -18deg)) rotateZ(calc(var(--x) * -16deg)) translateY(calc(var(--x) * -20px)); }
+.phone, .phone-screen, .ps-body, .ps-card { transform-style: preserve-3d; }
+.phone-screen { overflow: visible; transform: translateZ(calc(var(--x) * 26px)); }
+.ps-head { border-radius: 34px 34px 0 0; transform: translateZ(calc(var(--x) * 30px)); }
+.phone-notch { transform: translateX(-50%) translateZ(calc(var(--x) * 70px)); }
+.ps-hello { transform: translateZ(calc(var(--x) * 40px)); }
+.ps-btn { transform: translateZ(calc(var(--x) * 90px)); box-shadow: 0 calc(var(--x) * 18px) calc(var(--x) * 30px) rgba(7, 59, 47, calc(var(--x) * .35)); }
+.ps-title { transform: translateZ(calc(var(--x) * 40px)); }
+.ps-card { transform: translateZ(calc(var(--x) * 130px)); box-shadow: 0 2px 8px rgba(0, 0, 0, .04), 0 calc(var(--x) * 24px) calc(var(--x) * 40px) rgba(7, 59, 47, calc(var(--x) * .3)); }
+.ps-card-dim { transform: translateZ(calc(var(--x) * 70px)); }
+.ps-pay { transform: translateZ(calc(var(--x) * 45px)); }
+.chip-a { translate: calc(var(--x) * -46px) calc(var(--x) * -30px); }
+.chip-b { translate: calc(var(--x) * 52px) calc(var(--x) * 6px); }
+.chip-c { translate: calc(var(--x) * -34px) calc(var(--x) * 38px); }
+
+/* Lettres magnetiques : elles s'ecartent du pointeur, puis reviennent avec un rebond. */
+.magnetic-type.is-split { background: none; color: inherit; }
+.magnetic-type .mt-word { display: inline-block; white-space: nowrap; }
+.magnetic-type .mt-l { display: inline-block; transform: translate(var(--lx, 0px), var(--ly, 0px)) rotate(var(--lr, 0deg)); transition: transform .7s cubic-bezier(.2, 1.4, .4, 1); will-change: transform; }
+.magnetic-type.is-active .mt-l { transition: transform .18s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual { --x: 0 !important; transition: none; }
+  .fl.go .fl-ft, .fl.go .fl-fb { animation: none; visibility: hidden; }
+}
