@@ -1,3 +1,5 @@
+import type { TextStyle } from "react-native";
+
 // Reprend la palette de branding/ (vert profond + or) utilisee sur le logo
 // et le chat web.
 export const colors = {
@@ -21,3 +23,10 @@ export const spacing = {
   lg: 24,
   xl: 32,
 };
+
+// Echelle typographique a trois tailles. Le gras 800 est reserve a display.
+export const type = {
+  display: { fontSize: 56, fontWeight: "800", letterSpacing: -1.5 },
+  body: { fontSize: 16, fontWeight: "400" },
+  label: { fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.8 },
+} satisfies Record<"display" | "body" | "label", TextStyle>;

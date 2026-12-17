@@ -8,7 +8,7 @@ import type { User, LenderRequest, LenderFunding, LoanStatus, LoanWindowStatus, 
 import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
-import { colors, spacing } from "../src/theme";
+import { colors, spacing, type } from "../src/theme";
 import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
 import { ActionButton, AccountMenu, DashboardSkeleton, SkeletonHandoff, initialsOf } from "../src/components/motion";
@@ -26,6 +26,16 @@ function Stat({ value, label }: { value: string; label: string }) {
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+// Montant en heros : le nombre en display, la devise a cote en label.
+function HeroAmount({ value }: { value: number }) {
+  return (
+    <View style={styles.heroAmountRow}>
+      <Text style={styles.heroValue}>{value.toLocaleString("fr-FR")}</Text>
+      <Text style={styles.heroCurrency}>XOF</Text>
     </View>
   );
 }
@@ -126,6 +136,7 @@ export default function Lender() {
     <SkeletonHandoff ready={user !== null} skeleton={<DashboardSkeleton />}>
     <Stack.Screen
       options={{
+        headerShadowVisible: false,
         headerRight: () => (
           <AccountMenu
             initials={initialsOf(user?.first_name, user?.last_name, user?.name)}
@@ -141,15 +152,12 @@ export default function Lender() {
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
-      <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
-      <Text style={styles.greetingSub}>Financez des prets de 30 jours et recevez capital + interets.</Text>
-
-      <EmailBanner verified={Boolean(user?.email_verified_at)} />
-
-      {/* Synthese */}
+      {/* Bloc du haut, bord a bord : synthese du portefeuille */}
       <View style={styles.hero}>
+        <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
+        <Text style={styles.greetingSub}>Financez des prets de 30 jours et recevez capital + interets.</Text>
         <Text style={styles.heroLabel}>Capital engage</Text>
-        <Text style={styles.heroValue}>{formatXOF(committed)}</Text>
+        <HeroAmount value={committed} />
         <Text style={styles.heroSub}>
           {running.length === 0
             ? "Aucun pret en cours pour le moment."
@@ -164,6 +172,7 @@ export default function Lender() {
         </View>
       </View>
 
+      <EmailBanner verified={Boolean(user?.email_verified_at)} />
       <PaymentBanner payments={pending.payments} mode={pending.mode} onCancel={pending.cancel} />
 
       {message ? (
@@ -212,19 +221,19 @@ export default function Lender() {
                   {/* Paiement reel : on demande un appui maintenu plutot qu'un simple toucher. */}
                   <ActionButton
                     hold
-                    tone="primary"
+                    size="lg"
                     label={`Payer ${formatXOF(r.amount)} avec Wave`}
                     onPress={() => fund(r)}
                     loading={fundingId === r.id}
                     disabled={fundingId !== null && fundingId !== r.id}
                   />
                   <Pressable style={styles.cancelLink} onPress={() => setConfirmId(null)} disabled={fundingId !== null} hitSlop={8}>
-                    <Text style={styles.btnGhostText}>Annuler</Text>
+                    <Text style={styles.cancelText}>Annuler</Text>
                   </Pressable>
                 </View>
               ) : (
-                <Pressable style={[styles.btn, styles.btnAccent]} onPress={() => setConfirmId(r.id)}>
-                  <Text style={styles.btnAccentText}>Financer ce pret</Text>
+                <Pressable style={styles.mainButton} onPress={() => setConfirmId(r.id)}>
+                  <Text style={styles.mainButtonText}>Financer ce pret</Text>
                 </Pressable>
               )}
             </View>
@@ -287,13 +296,24 @@ export default function Lender() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
-  greeting: { fontSize: 24, fontWeight: "800", color: colors.primary },
-  greetingSub: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.md },
 
-  hero: { backgroundColor: colors.primary, borderRadius: 16, padding: spacing.lg, marginBottom: spacing.md },
-  heroLabel: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 },
-  heroValue: { color: "#fff", fontSize: 32, fontWeight: "800", marginTop: spacing.xs },
-  heroSub: { color: colors.accent, fontSize: 13, marginTop: spacing.xs, fontWeight: "600" },
+  // Bloc du haut : fond plein, bord a bord, sans carte.
+  hero: {
+    backgroundColor: colors.primary,
+    marginHorizontal: -spacing.lg,
+    marginTop: -spacing.lg,
+    marginBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  greeting: { ...type.body, color: "#fff" },
+  greetingSub: { ...type.body, color: "rgba(255,255,255,0.65)", marginTop: 2 },
+  heroLabel: { ...type.label, color: "rgba(255,255,255,0.7)", marginTop: spacing.lg },
+  heroAmountRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", marginTop: spacing.xs },
+  heroValue: { ...type.display, color: "#fff" },
+  heroCurrency: { ...type.label, color: colors.accent, marginLeft: spacing.sm },
+  heroSub: { ...type.label, color: colors.accent, marginTop: spacing.xs },
   statsRow: {
     flexDirection: "row",
     marginTop: spacing.lg,
@@ -302,16 +322,16 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.18)",
   },
   stat: { flex: 1 },
-  statValue: { color: "#fff", fontSize: 15, fontWeight: "700" },
-  statLabel: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginTop: 2 },
+  statValue: { ...type.body, color: "#fff" },
+  statLabel: { ...type.label, color: "rgba(255,255,255,0.6)", marginTop: 2 },
   statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.18)", marginHorizontal: spacing.sm },
 
   banner: { borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
   bannerOk: { backgroundColor: "#E3F4E8" },
   bannerError: { backgroundColor: "#FDE7E5" },
-  bannerText: { fontSize: 13, fontWeight: "600" },
+  bannerText: { ...type.body },
 
-  sectionTitle: { fontSize: 17, fontWeight: "800", color: colors.text, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionTitle: { ...type.label, color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.sm },
 
   empty: {
     backgroundColor: colors.card,
@@ -321,8 +341,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderStyle: "dashed",
   },
-  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginBottom: spacing.xs },
-  emptyText: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  emptyTitle: { ...type.body, color: colors.text, marginBottom: spacing.xs },
+  emptyText: { ...type.body, color: colors.textMuted, lineHeight: 22 },
 
   card: {
     backgroundColor: colors.card,
@@ -334,27 +354,34 @@ const styles = StyleSheet.create({
   },
   requestCard: { borderLeftWidth: 4, borderLeftColor: colors.accent },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
-  amount: { fontWeight: "800", fontSize: 20, color: colors.text },
-  meta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  metaStrong: { color: colors.text, fontWeight: "700" },
+  amount: { ...type.body, fontWeight: "600", color: colors.text },
+  meta: { ...type.body, color: colors.textMuted, marginTop: 2 },
+  metaStrong: { color: colors.text },
   gainBadge: { backgroundColor: "#FBF3D9", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  gainBadgeText: { color: "#7A5B00", fontWeight: "700", fontSize: 13 },
+  gainBadgeText: { ...type.label, color: "#7A5B00" },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 12, fontWeight: "700" },
+  pillText: { ...type.label },
 
   track: { height: 6, backgroundColor: "#ECEFEE", borderRadius: 3, overflow: "hidden", marginVertical: spacing.sm },
   trackFill: { height: 6, borderRadius: 3 },
 
-  btn: { borderRadius: 10, paddingVertical: 12, alignItems: "center", justifyContent: "center", marginTop: spacing.md },
-  btnAccent: { backgroundColor: colors.accent },
-  btnAccentText: { color: colors.primary, fontWeight: "800", fontSize: 15 },
-  btnGhostText: { color: colors.textMuted, fontWeight: "600", fontSize: 14 },
+  // Bouton principal : or, pleine largeur, 56 de haut, coins de 14.
+  mainButton: {
+    backgroundColor: colors.accent,
+    height: 56,
+    borderRadius: 14,
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: spacing.md,
+  },
+  mainButtonText: { ...type.body, fontWeight: "600", color: colors.primary },
+  cancelText: { ...type.body, color: colors.textMuted },
   cancelLink: { alignSelf: "center", marginTop: spacing.sm, paddingVertical: spacing.xs },
   confirmBox: { marginTop: spacing.sm, backgroundColor: "#F4F6F5", borderRadius: 10, padding: spacing.md },
-  confirmText: { fontSize: 13, color: colors.text, lineHeight: 19 },
+  confirmText: { ...type.body, color: colors.text, lineHeight: 22 },
 
   howto: { backgroundColor: "#E9F1EE", borderRadius: 12, padding: spacing.md, marginTop: spacing.lg },
-  howtoTitle: { fontWeight: "800", color: colors.primary, marginBottom: spacing.xs },
-  howtoLine: { fontSize: 13, color: colors.text, lineHeight: 20 },
-
+  howtoTitle: { ...type.label, color: colors.primary, marginBottom: spacing.sm },
+  howtoLine: { ...type.body, color: colors.text, lineHeight: 24 },
 });

@@ -8,7 +8,7 @@ import type { User, Loan, LoanWindowStatus, PaymentStart } from "../src/api/type
 import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
-import { colors, spacing } from "../src/theme";
+import { colors, spacing, type } from "../src/theme";
 import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
 import { ActionButton, AccountMenu, DashboardSkeleton, SkeletonHandoff, initialsOf } from "../src/components/motion";
@@ -29,6 +29,16 @@ function Stat({ value, label }: { value: string; label: string }) {
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+// Montant en heros : le nombre en display, la devise a cote en label.
+function HeroAmount({ value }: { value: number }) {
+  return (
+    <View style={styles.heroAmountRow}>
+      <Text style={styles.heroValue}>{value.toLocaleString("fr-FR")}</Text>
+      <Text style={styles.heroCurrency}>XOF</Text>
     </View>
   );
 }
@@ -129,6 +139,7 @@ export default function Home() {
     <SkeletonHandoff ready={user !== null} skeleton={<DashboardSkeleton />}>
     <Stack.Screen
       options={{
+        headerShadowVisible: false,
         headerRight: () => (
           <AccountMenu
             initials={initialsOf(user?.first_name, user?.last_name, user?.name)}
@@ -144,24 +155,14 @@ export default function Home() {
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
     >
-      <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
-      <Text style={styles.greetingSub}>Empruntez de 10 000 a 100 000 XOF et remboursez a 30 jours.</Text>
-
-      <EmailBanner verified={Boolean(user?.email_verified_at)} />
-      <PaymentBanner payments={pending.payments} mode={pending.mode} onCancel={pending.cancel} />
-
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
-
-      {/* Carte principale : pret en cours, ou invitation a emprunter */}
+      {/* Bloc du haut, bord a bord : pret en cours, ou invitation a emprunter */}
       <View style={styles.hero}>
+        <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
+        <Text style={styles.greetingSub}>Empruntez de 10 000 a 100 000 XOF et remboursez a 30 jours.</Text>
         {current ? (
           <>
             <Text style={styles.heroLabel}>{current.status === "late" ? "Pret en retard" : "A rembourser"}</Text>
-            <Text style={styles.heroValue}>{formatXOF(current.amount_due ?? current.amount)}</Text>
+            <HeroAmount value={current.amount_due ?? current.amount} />
             <Text style={[styles.heroSub, current.status === "late" && styles.heroSubLate]}>{dueText(current)}</Text>
             <View style={styles.heroTrack}>
               <View
@@ -176,6 +177,7 @@ export default function Home() {
             </View>
             <ActionButton
               hold
+              size="lg"
               label="Rembourser avec Wave"
               onPress={() => repay(current)}
               loading={repayingId === current.id}
@@ -184,15 +186,15 @@ export default function Home() {
         ) : waiting ? (
           <>
             <Text style={styles.heroLabel}>Demande en cours</Text>
-            <Text style={styles.heroValue}>{formatXOF(waiting.amount)}</Text>
+            <HeroAmount value={waiting.amount} />
             <Text style={styles.heroSub}>En attente d'un preteur. Vous serez prevenu des qu'elle est financee.</Text>
           </>
         ) : (
           <>
-            <Text style={styles.heroLabel}>Pret disponible</Text>
-            <Text style={styles.heroValue}>10 000 a 100 000 XOF</Text>
-            <Text style={styles.heroSub}>Cout de 1,9 % pour 30 jours, affiche avant de valider.</Text>
-            <ActionButton label="Demander un pret" disabled={!canRequest} onPress={() => router.push("/loan-request")} />
+            <Text style={styles.heroLabel}>Pret disponible jusqu'a</Text>
+            <HeroAmount value={100000} />
+            <Text style={styles.heroSub}>Des 10 000 XOF · cout de 1,9 % pour 30 jours</Text>
+            <ActionButton size="lg" label="Demander un pret" disabled={!canRequest} onPress={() => router.push("/loan-request")} />
           </>
         )}
         <View style={styles.statsRow}>
@@ -203,6 +205,15 @@ export default function Home() {
           <Stat value={String(loans.length)} label={loans.length > 1 ? "Demandes" : "Demande"} />
         </View>
       </View>
+
+      <EmailBanner verified={Boolean(user?.email_verified_at)} />
+      <PaymentBanner payments={pending.payments} mode={pending.mode} onCancel={pending.cancel} />
+
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
 
       {alertLoan ? (
         <View style={styles.alert}>
@@ -283,13 +294,24 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
-  greeting: { fontSize: 24, fontWeight: "800", color: colors.primary },
-  greetingSub: { fontSize: 14, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.md },
 
-  hero: { backgroundColor: colors.primary, borderRadius: 16, padding: spacing.lg, marginBottom: spacing.md },
-  heroLabel: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.6 },
-  heroValue: { color: "#fff", fontSize: 30, fontWeight: "800", marginTop: spacing.xs },
-  heroSub: { color: colors.accent, fontSize: 13, marginTop: spacing.xs, fontWeight: "600" },
+  // Bloc du haut : fond plein, bord a bord, sans carte.
+  hero: {
+    backgroundColor: colors.primary,
+    marginHorizontal: -spacing.lg,
+    marginTop: -spacing.lg,
+    marginBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  greeting: { ...type.body, color: "#fff" },
+  greetingSub: { ...type.body, color: "rgba(255,255,255,0.65)", marginTop: 2 },
+  heroLabel: { ...type.label, color: "rgba(255,255,255,0.7)", marginTop: spacing.lg },
+  heroAmountRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", marginTop: spacing.xs },
+  heroValue: { ...type.display, color: "#fff" },
+  heroCurrency: { ...type.label, color: colors.accent, marginLeft: spacing.sm },
+  heroSub: { ...type.label, color: colors.accent, marginTop: spacing.xs },
   heroSubLate: { color: "#FF8A80" },
   heroTrack: { height: 6, backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 3, overflow: "hidden", marginTop: spacing.md },
   heroTrackFill: { height: 6, borderRadius: 3 },
@@ -301,19 +323,19 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.18)",
   },
   stat: { flex: 1 },
-  statValue: { color: "#fff", fontSize: 15, fontWeight: "700" },
-  statLabel: { color: "rgba(255,255,255,0.65)", fontSize: 11, marginTop: 2 },
+  statValue: { ...type.body, color: "#fff" },
+  statLabel: { ...type.label, color: "rgba(255,255,255,0.6)", marginTop: 2 },
   statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.18)", marginHorizontal: spacing.sm },
 
   errorBox: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  errorText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
+  errorText: { ...type.body, color: colors.danger },
   alert: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  alertText: { color: colors.danger, fontSize: 13, fontWeight: "600" },
+  alertText: { ...type.body, color: colors.danger },
   notice: { backgroundColor: "#FFF4D6", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  noticeTitle: { color: "#7A5B00", fontSize: 13, fontWeight: "800", marginBottom: 2 },
-  noticeText: { color: "#7A5B00", fontSize: 13, lineHeight: 18 },
+  noticeTitle: { ...type.label, color: "#7A5B00", marginBottom: spacing.xs },
+  noticeText: { ...type.body, color: "#7A5B00", lineHeight: 22 },
 
-  sectionTitle: { fontSize: 17, fontWeight: "800", color: colors.text, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionTitle: { ...type.label, color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.sm },
   empty: {
     backgroundColor: colors.card,
     borderRadius: 12,
@@ -322,8 +344,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderStyle: "dashed",
   },
-  emptyTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginBottom: spacing.xs },
-  emptyText: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  emptyTitle: { ...type.body, color: colors.text, marginBottom: spacing.xs },
+  emptyText: { ...type.body, color: colors.textMuted, lineHeight: 22 },
 
   card: {
     backgroundColor: colors.card,
@@ -334,14 +356,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs },
-  amount: { fontWeight: "800", fontSize: 20, color: colors.text },
-  meta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  metaStrong: { color: colors.text, fontWeight: "700" },
+  amount: { ...type.body, fontWeight: "600", color: colors.text },
+  meta: { ...type.body, color: colors.textMuted, marginTop: 2 },
+  metaStrong: { color: colors.text },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 12, fontWeight: "700" },
+  pillText: { ...type.label },
 
   howto: { backgroundColor: "#E9F1EE", borderRadius: 12, padding: spacing.md, marginTop: spacing.lg },
-  howtoTitle: { fontWeight: "800", color: colors.primary, marginBottom: spacing.xs },
-  howtoLine: { fontSize: 13, color: colors.text, lineHeight: 20 },
-
+  howtoTitle: { ...type.label, color: colors.primary, marginBottom: spacing.sm },
+  howtoLine: { ...type.body, color: colors.text, lineHeight: 24 },
 });

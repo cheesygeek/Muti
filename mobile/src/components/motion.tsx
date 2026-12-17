@@ -19,7 +19,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { colors, spacing } from "../theme";
+import { colors, spacing, type as typeScale } from "../theme";
 
 // Le pilote natif n'existe pas sur le web : Animated l'ignore avec un avertissement.
 const NATIVE = Platform.OS !== "web";
@@ -167,6 +167,7 @@ export function ActionButton({
   loadingLabel = "Ouverture de Wave…",
   holdMs = 1100,
   tone = "accent",
+  size = "md",
   style,
 }: {
   label: string;
@@ -179,6 +180,8 @@ export function ActionButton({
   loadingLabel?: string;
   holdMs?: number;
   tone?: Tone;
+  /** lg : bouton principal des ecrans d'accueil (56 de haut, coins de 14). */
+  size?: "md" | "lg";
   style?: StyleProp<ViewStyle>;
 }) {
   const reduced = useReducedMotion();
@@ -246,8 +249,9 @@ export function ActionButton({
     Animated.timing(press, { toValue: 0, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   }
 
-  const height = morph.interpolate({ inputRange: [0, 1], outputRange: [48, 30] });
-  const radius = morph.interpolate({ inputRange: [0, 1], outputRange: [10, 15] });
+  const big = size === "lg";
+  const height = morph.interpolate({ inputRange: [0, 1], outputRange: [big ? 56 : 48, 30] });
+  const radius = morph.interpolate({ inputRange: [0, 1], outputRange: [big ? 14 : 10, 15] });
   const fillWidth = press.interpolate({ inputRange: [0, 1], outputRange: [0, width] });
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: [0, width] });
   const labelOpacity = morph.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: "clamp" });
@@ -282,7 +286,7 @@ export function ActionButton({
           {/* Barre de progression une fois le bouton replie */}
           <Animated.View style={[act.fill, { opacity: trackOpacity, backgroundColor: t.track, width: "100%" }]} />
           <Animated.View style={[act.fill, { width: progressWidth, backgroundColor: t.fill, opacity: trackOpacity }]} />
-          <Animated.Text numberOfLines={1} style={[act.label, { color: t.fg, opacity: labelOpacity }]}>
+          <Animated.Text numberOfLines={1} style={[act.label, big && act.labelLg, { color: t.fg, opacity: labelOpacity }]}>
             {holding ? holdLabel : label}
           </Animated.Text>
           <Animated.View style={[act.loadingRow, { opacity: loadingOpacity }]} pointerEvents="none">
@@ -299,6 +303,7 @@ const act = StyleSheet.create({
   disabled: { opacity: 0.4 },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0 },
   label: { fontWeight: "800", fontSize: 15, paddingHorizontal: spacing.md },
+  labelLg: { ...typeScale.body, fontWeight: "600" },
   loadingRow: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   loadingText: { fontWeight: "700", fontSize: 12 },
 });
@@ -329,13 +334,13 @@ export function SkeletonBlock({ style }: { style?: StyleProp<ViewStyle> }) {
 export function DashboardSkeleton() {
   return (
     <View style={skel.screen} accessibilityLabel="Chargement" accessibilityRole="progressbar">
-      <SkeletonBlock style={{ width: 170, height: 26, marginBottom: 8 }} />
-      <SkeletonBlock style={{ width: "85%", height: 14, marginBottom: spacing.md }} />
       <View style={skel.hero}>
-        <SkeletonBlock style={[skel.onDark, { width: 110, height: 12 }]} />
-        <SkeletonBlock style={[skel.onDark, { width: 190, height: 32, marginTop: 10 }]} />
-        <SkeletonBlock style={[skel.onDark, { width: "70%", height: 13, marginTop: 10 }]} />
-        <SkeletonBlock style={[skel.onDark, { height: 46, marginTop: spacing.md, borderRadius: 10 }]} />
+        <SkeletonBlock style={[skel.onDark, { width: 130, height: 16 }]} />
+        <SkeletonBlock style={[skel.onDark, { width: "80%", height: 16, marginTop: 8 }]} />
+        <SkeletonBlock style={[skel.onDark, { width: 110, height: 12, marginTop: spacing.lg }]} />
+        <SkeletonBlock style={[skel.onDark, { width: 230, height: 56, marginTop: 8 }]} />
+        <SkeletonBlock style={[skel.onDark, { width: "70%", height: 12, marginTop: 10 }]} />
+        <SkeletonBlock style={[skel.onDark, { height: 56, marginTop: spacing.md, borderRadius: 14 }]} />
         <View style={skel.statsRow}>
           {[0, 1, 2].map((i) => (
             <View key={i} style={{ flex: 1 }}>
@@ -345,7 +350,7 @@ export function DashboardSkeleton() {
           ))}
         </View>
       </View>
-      <SkeletonBlock style={{ width: 140, height: 18, marginTop: spacing.lg, marginBottom: spacing.sm }} />
+      <SkeletonBlock style={{ width: 120, height: 12, marginTop: spacing.lg, marginBottom: spacing.sm }} />
       {[0, 1].map((i) => (
         <View key={i} style={skel.card}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -405,7 +410,14 @@ const skel = StyleSheet.create({
   screen: { flex: 1, padding: spacing.lg, backgroundColor: colors.background, overflow: "hidden" },
   block: { backgroundColor: "#E2E7E5", borderRadius: 6 },
   onDark: { backgroundColor: "rgba(255,255,255,0.16)" },
-  hero: { backgroundColor: colors.primary, borderRadius: 16, padding: spacing.lg },
+  hero: {
+    backgroundColor: colors.primary,
+    marginHorizontal: -spacing.lg,
+    marginTop: -spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
   statsRow: {
     flexDirection: "row",
     gap: spacing.sm,
