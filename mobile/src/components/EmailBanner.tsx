@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { resendVerification, errorMessage } from "../api/auth";
-import { colors, spacing } from "../theme";
+import { colors, spacing, type } from "../theme";
 
 // Rappel (non bloquant) tant que l'adresse e-mail n'est pas confirmee.
 export function EmailBanner({ verified }: { verified: boolean }) {
@@ -40,7 +40,7 @@ export function EmailBanner({ verified }: { verified: boolean }) {
 
 const styles = StyleSheet.create({
   banner: { backgroundColor: "#FFF4D6", borderRadius: 10, padding: spacing.md, marginBottom: spacing.md },
-  text: { color: "#7A5B00", fontSize: 13 },
-  link: { color: colors.primary, fontWeight: "700", fontSize: 13, marginTop: spacing.xs },
-  error: { color: colors.danger, fontSize: 12, marginTop: spacing.xs },
+  text: { ...type.body, color: "#7A5B00" },
+  link: { ...type.label, color: colors.primary, marginTop: spacing.sm },
+  error: { ...type.body, color: colors.danger, marginTop: spacing.xs },
 });

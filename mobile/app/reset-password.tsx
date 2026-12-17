@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Text, ScrollView, StyleSheet, View } from "react-native";
+import { Text, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { resetPassword, errorMessage, MIN_PASSWORD_LENGTH } from "../src/api/auth";
 import { PasswordField, Button, ErrorBox, InfoBox, LinkText } from "../src/components/ui";
-import { colors, spacing } from "../src/theme";
+import { AuthShell } from "../src/components/AuthShell";
+import { colors, spacing, type } from "../src/theme";
 
 // Ouverte depuis le lien de l'e-mail : /app/reset-password?token=...
 export default function ResetPassword() {
@@ -32,8 +33,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Nouveau mot de passe</Text>
+    <AuthShell title="Nouveau mot de passe">
 
       {!token ? (
         <ErrorBox message="Lien invalide. Refaites une demande depuis « Mot de passe oublie »." />
@@ -71,13 +71,11 @@ export default function ResetPassword() {
       <View style={styles.back}>
         <LinkText onPress={() => router.replace("/login")}>Retour a la connexion</LinkText>
       </View>
-    </ScrollView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.primary, marginBottom: spacing.sm },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg },
+  subtitle: { ...type.body, color: colors.textMuted, marginBottom: spacing.lg },
   back: { alignItems: "center", marginTop: spacing.lg },
 });

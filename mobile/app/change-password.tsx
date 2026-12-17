@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Text, ScrollView, StyleSheet } from "react-native";
+import { Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { changePassword, errorMessage, MIN_PASSWORD_LENGTH } from "../src/api/auth";
 import { PasswordField, Button, ErrorBox, InfoBox } from "../src/components/ui";
-import { colors, spacing } from "../src/theme";
+import { AuthShell } from "../src/components/AuthShell";
+import { colors, spacing, type } from "../src/theme";
 
 export default function ChangePassword() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function ChangePassword() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <AuthShell title="Changer le mot de passe">
       <Text style={styles.subtitle}>Vos autres appareils seront deconnectes et un e-mail de confirmation vous sera envoye.</Text>
       {done ? <InfoBox message="Mot de passe modifie." /> : null}
       <PasswordField label="Mot de passe actuel" value={current} onChangeText={setCurrent} autoComplete="current-password" editable={!loading} />
@@ -62,11 +63,10 @@ export default function ChangePassword() {
       <Button variant="ghost" onPress={() => router.back()}>
         Retour
       </Button>
-    </ScrollView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg },
+  subtitle: { ...type.body, color: colors.textMuted, marginBottom: spacing.lg },
 });

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Text, ScrollView, StyleSheet, View } from "react-native";
+import { Text, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { forgotPassword, errorMessage } from "../src/api/auth";
 import { Field, Button, ErrorBox, InfoBox, LinkText } from "../src/components/ui";
-import { HomeLink } from "../src/components/HomeLink";
-import { colors, spacing } from "../src/theme";
+import { AuthShell } from "../src/components/AuthShell";
+import { colors, spacing, type } from "../src/theme";
 
 export default function ForgotPassword() {
   const router = useRouter();
@@ -31,9 +31,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <HomeLink />
-      <Text style={styles.title}>Mot de passe oublie</Text>
+    <AuthShell title="Mot de passe oublie" homeLink>
       <Text style={styles.subtitle}>Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</Text>
 
       {sent ? (
@@ -60,13 +58,11 @@ export default function ForgotPassword() {
       <View style={styles.back}>
         <LinkText onPress={() => router.replace("/login")}>Retour a la connexion</LinkText>
       </View>
-    </ScrollView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg, marginTop: spacing.xs },
+  subtitle: { ...type.body, color: colors.textMuted, marginBottom: spacing.lg },
   back: { alignItems: "center", marginTop: spacing.lg },
 });

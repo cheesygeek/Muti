@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { View, Text, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { login, homeRouteFor, errorMessage } from "../src/api/auth";
 import { Field, PasswordField, Button, ErrorBox, LinkText } from "../src/components/ui";
-import { HomeLink } from "../src/components/HomeLink";
-import { colors, spacing } from "../src/theme";
+import { AuthShell } from "../src/components/AuthShell";
+import { colors, spacing, type } from "../src/theme";
 
 export default function Login() {
   const router = useRouter();
@@ -32,10 +32,7 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <HomeLink />
-        <Text style={styles.brand}>Muti</Text>
-        <Text style={styles.title}>Connexion</Text>
+      <AuthShell title="Connexion" withHeader={false} homeLink>
         <Text style={styles.subtitle}>Bon retour sur Muti.</Text>
 
         <Field
@@ -70,17 +67,14 @@ export default function Login() {
           <Text style={styles.muted}>Pas encore de compte ?</Text>
           <LinkText onPress={() => router.push("/register")}>Creer un compte</LinkText>
         </View>
-      </ScrollView>
+      </AuthShell>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: spacing.lg, justifyContent: "center", backgroundColor: colors.background },
-  brand: { fontSize: 32, fontWeight: "800", color: colors.primary, marginBottom: spacing.lg },
-  title: { fontSize: 24, fontWeight: "700", color: colors.text },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg, marginTop: spacing.xs },
+  subtitle: { ...type.body, color: colors.textMuted, marginBottom: spacing.lg },
   forgot: { alignItems: "flex-end", marginBottom: spacing.sm },
   registerRow: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.lg },
-  muted: { color: colors.textMuted, fontSize: 14 },
+  muted: { ...type.body, color: colors.textMuted },
 });

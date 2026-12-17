@@ -1,31 +1,63 @@
 import { useState, type ReactNode } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, type TextInputProps } from "react-native";
-import { colors, spacing } from "../theme";
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform, type TextInputProps, type TextStyle } from "react-native";
+import { colors, spacing, type } from "../theme";
 
-export function Field({ label, hint, error, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
+// Web : retire le contour de focus du navigateur (la bordure verte le remplace).
+// "none" n'est pas dans les types de React Native, d'ou la conversion.
+export const noWebOutline: TextStyle = Platform.OS === "web" ? ({ outlineStyle: "none" } as unknown as TextStyle) : {};
+
+type FieldProps = TextInputProps & { label: string; hint?: string; error?: string };
+
+// Bordure qui passe au vert au focus ; les onFocus / onBlur de l'ecran sont conserves.
+function useFocusBorder(props: TextInputProps) {
+  const [focused, setFocused] = useState(false);
+  return {
+    focused,
+    onFocus: (e: Parameters<NonNullable<TextInputProps["onFocus"]>>[0]) => {
+      setFocused(true);
+      props.onFocus?.(e);
+    },
+    onBlur: (e: Parameters<NonNullable<TextInputProps["onBlur"]>>[0]) => {
+      setFocused(false);
+      props.onBlur?.(e);
+    },
+  };
+}
+
+export function Field({ label, hint, error, ...props }: FieldProps) {
+  const focus = useFocusBorder(props);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput style={styles.input} placeholderTextColor="#9A9A9A" {...props} />
+      <TextInput
+        placeholderTextColor="#9A9A9A"
+        {...props}
+        style={[styles.input, focus.focused && styles.inputFocused, props.style]}
+        onFocus={focus.onFocus}
+        onBlur={focus.onBlur}
+      />
       {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
 
 // Champ mot de passe avec bouton afficher / masquer.
-export function PasswordField({ label, hint, error, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
+export function PasswordField({ label, hint, error, ...props }: FieldProps) {
   const [visible, setVisible] = useState(false);
+  const focus = useFocusBorder(props);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.passwordRow}>
         <TextInput
-          style={[styles.input, styles.passwordInput]}
           placeholderTextColor="#9A9A9A"
           secureTextEntry={!visible}
           autoCapitalize="none"
           autoCorrect={false}
           {...props}
+          style={[styles.input, styles.passwordInput, focus.focused && styles.inputFocused, props.style]}
+          onFocus={focus.onFocus}
+          onBlur={focus.onBlur}
         />
         <Pressable style={styles.toggle} onPress={() => setVisible((v) => !v)} accessibilityLabel={visible ? "Masquer" : "Afficher"}>
           <Text style={styles.toggleText}>{visible ? "Masquer" : "Afficher"}</Text>
@@ -36,6 +68,7 @@ export function PasswordField({ label, hint, error, ...props }: TextInputProps &
   );
 }
 
+// primary : or plein. secondary (alias historique : ghost) : contour vert, fond transparent.
 export function Button({
   children,
   onPress,
@@ -47,19 +80,20 @@ export function Button({
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  variant?: "primary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost";
 }) {
-  const ghost = variant === "ghost";
+  const secondary = variant !== "primary";
   return (
     <Pressable
-      style={[styles.button, ghost && styles.buttonGhost, (disabled || loading) && styles.buttonDisabled]}
+      style={[styles.button, secondary && styles.buttonSecondary, (disabled || loading) && styles.buttonDisabled]}
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
     >
       {loading ? (
-        <ActivityIndicator color={ghost ? colors.primary : "#fff"} />
+        <ActivityIndicator color={colors.primary} />
       ) : (
-        <Text style={[styles.buttonText, ghost && styles.buttonTextGhost]}>{children}</Text>
+        <Text style={styles.buttonText}>{children}</Text>
       )}
     </Pressable>
   );
@@ -93,30 +127,43 @@ export function LinkText({ children, onPress }: { children: ReactNode; onPress: 
 
 const styles = StyleSheet.create({
   field: { marginBottom: spacing.md },
-  label: { fontSize: 13, fontWeight: "600", color: colors.text, marginBottom: spacing.xs },
+  label: { ...type.label, color: colors.textMuted, marginBottom: spacing.xs },
   input: {
+    ...type.body,
+    height: 52,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
-    padding: spacing.md,
-    fontSize: 16,
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
     backgroundColor: colors.card,
     color: colors.text,
+    ...noWebOutline,
   },
+  inputFocused: { borderColor: colors.primary },
   passwordRow: { position: "relative", justifyContent: "center" },
-  passwordInput: { paddingRight: 84 },
+  passwordInput: { paddingRight: 96 },
   toggle: { position: "absolute", right: spacing.md },
-  toggleText: { color: colors.primary, fontWeight: "600", fontSize: 13 },
-  hint: { fontSize: 12, color: colors.textMuted, marginTop: spacing.xs },
-  error: { fontSize: 12, color: colors.danger, marginTop: spacing.xs },
-  button: { backgroundColor: colors.primary, borderRadius: 10, padding: spacing.md, alignItems: "center", marginTop: spacing.sm },
-  buttonGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.primary },
+  toggleText: { ...type.label, color: colors.primary },
+  hint: { ...type.body, color: colors.textMuted, marginTop: spacing.xs },
+  error: { ...type.body, color: colors.danger, marginTop: spacing.xs },
+
+  button: {
+    height: 56,
+    borderRadius: 14,
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.accent,
+    marginTop: spacing.sm,
+  },
+  buttonSecondary: { backgroundColor: "transparent", borderWidth: 1.5, borderColor: colors.primary },
   buttonDisabled: { opacity: 0.45 },
-  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  buttonTextGhost: { color: colors.primary },
+  buttonText: { ...type.body, fontWeight: "700", color: colors.primary },
+
   errorBox: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  errorBoxText: { color: colors.danger, fontSize: 13 },
+  errorBoxText: { ...type.body, color: colors.danger },
   infoBox: { backgroundColor: "#E3F4E8", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  infoBoxText: { color: colors.success, fontSize: 13, fontWeight: "600" },
-  link: { color: colors.primary, fontWeight: "600", fontSize: 14 },
+  infoBoxText: { ...type.body, color: colors.success },
+  link: { ...type.body, color: colors.primary },
 });

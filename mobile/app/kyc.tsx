@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, Image, Platform } from "react-native";
+import { View, Text, Pressable, StyleSheet, ScrollView, Image, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { File } from "expo-file-system";
 import { apiGet, apiUpload } from "../src/api/client";
 import { homeRouteFor, logout, errorMessage } from "../src/api/auth";
 import type { User } from "../src/api/types";
-import { colors, spacing } from "../src/theme";
+import { colors, spacing, type } from "../src/theme";
+import { Button } from "../src/components/ui";
 
 
 type PickedDoc = ImagePicker.ImagePickerAsset;
@@ -27,6 +28,18 @@ function appendDoc(formData: FormData, field: string, doc: PickedDoc, fallbackNa
   } else {
     formData.append(field, new File(doc.uri));
   }
+}
+
+// Etape numerotee : pastille or avec le numero, puis l'intitule.
+function StepLabel({ n, children }: { n: number; children: string }) {
+  return (
+    <View style={styles.step}>
+      <View style={styles.stepBadge}>
+        <Text style={styles.stepNumber}>{n}</Text>
+      </View>
+      <Text style={styles.stepText}>{children}</Text>
+    </View>
+  );
 }
 
 function DocPicker({
@@ -112,12 +125,12 @@ export default function Kyc() {
           : "Derniere etape : ajoutez votre piece d'identite (photo ou capture). Elle sert a verifier votre identite (KYC)."}
       </Text>
 
-      <Text style={styles.label}>Piece d'identite</Text>
+      <StepLabel n={1}>Piece d'identite</StepLabel>
       <DocPicker label="Piece d'identite" doc={idDoc} onPick={async () => setIdDoc(await pickDocument())} />
 
       {role === "borrower" ? (
         <>
-          <Text style={styles.label}>Contrat de travail</Text>
+          <StepLabel n={2}>Contrat de travail</StepLabel>
           <DocPicker
             label="Contrat de travail"
             doc={contractDoc}
@@ -128,9 +141,9 @@ export default function Kyc() {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable style={styles.button} onPress={submit} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Envoyer mes documents</Text>}
-      </Pressable>
+      <Button onPress={submit} loading={loading}>
+        Envoyer mes documents
+      </Button>
       <Pressable style={styles.signOut} onPress={signOut}>
         <Text style={styles.signOutText}>Se deconnecter</Text>
       </Pressable>
@@ -140,40 +153,27 @@ export default function Kyc() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 22, fontWeight: "700", color: colors.primary, marginBottom: spacing.sm },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg },
-  label: { fontSize: 13, fontWeight: "600", color: colors.text, marginBottom: spacing.xs, marginTop: spacing.sm },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: spacing.md,
-    fontSize: 16,
-    backgroundColor: colors.card,
-    marginBottom: spacing.sm,
-  },
+  // Exception unique a l'echelle : display ramene a 40 pour le titre d'etape.
+  title: { ...type.display, fontSize: 40, letterSpacing: -1, color: colors.primary, marginBottom: spacing.sm },
+  subtitle: { ...type.body, color: colors.textMuted, marginBottom: spacing.lg },
+  step: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.sm },
+  stepBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
+  stepNumber: { ...type.label, color: colors.primary, letterSpacing: 0 },
+  stepText: { ...type.label, color: colors.textMuted },
   signOut: { marginTop: spacing.lg, alignItems: "center" },
-  signOutText: { color: colors.textMuted, fontSize: 13 },
+  signOutText: { ...type.body, color: colors.textMuted },
   docPicker: {
     borderWidth: 1,
     borderColor: colors.border,
     borderStyle: "dashed",
-    borderRadius: 10,
+    borderRadius: 12,
     padding: spacing.md,
     alignItems: "center",
     backgroundColor: colors.card,
     marginBottom: spacing.sm,
   },
-  docPickerText: { color: colors.textMuted, fontSize: 14 },
+  docPickerText: { ...type.body, color: colors.textMuted },
   docThumb: { width: 120, height: 90, borderRadius: 8, marginBottom: spacing.xs },
-  docPickerCaption: { fontSize: 12, color: colors.primary },
-  error: { color: colors.danger, marginTop: spacing.sm, marginBottom: spacing.sm },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: spacing.md,
-    alignItems: "center",
-    marginTop: spacing.md,
-  },
-  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
+  docPickerCaption: { ...type.label, color: colors.primary },
+  error: { ...type.body, color: colors.danger, marginTop: spacing.sm, marginBottom: spacing.sm },
 });

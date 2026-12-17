@@ -3,14 +3,18 @@ import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { apiPost } from "../src/api/client";
 import type { Loan } from "../src/api/types";
-import { colors, spacing } from "../src/theme";
+import { colors, spacing, type } from "../src/theme";
+import { formatDate } from "../src/format";
 import { ActionButton } from "../src/components/motion";
+import { noWebOutline } from "../src/components/ui";
 
 // Correspond a src/config/interestModel.ts / loanRules.ts cote serveur.
 // Le serveur reste la source de verite - ceci n'est qu'un apercu instantane.
 const BORROWER_MONTHLY_RATE = 0.019;
 const LOAN_MIN_AMOUNT = 10_000;
 const LOAN_MAX_AMOUNT = 100_000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function formatXOF(amount: number): string {
   return `${amount.toLocaleString("fr-FR")} XOF`;
@@ -45,64 +49,78 @@ export default function LoanRequest() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Montant souhaite</Text>
-      <TextInput
-        style={styles.input}
-        placeholder={`Entre ${formatXOF(LOAN_MIN_AMOUNT)} et ${formatXOF(LOAN_MAX_AMOUNT)}`}
-        keyboardType="number-pad"
-        value={amountText}
-        onChangeText={setAmountText}
-      />
+      {/* Le montant demande en heros */}
+      <View style={styles.hero}>
+        <Text style={styles.label}>Montant souhaite</Text>
+        <View style={styles.amountRow}>
+          {/* Le texte invisible donne sa largeur au champ, pour que "FCFA" le suive. */}
+          <View>
+            <Text style={[styles.amountInput, styles.amountSizer]} aria-hidden>
+              {amountText || "0"}
+            </Text>
+            <TextInput
+              style={[styles.amountInput, styles.amountField]}
+              placeholder="0"
+              placeholderTextColor={colors.border}
+              keyboardType="number-pad"
+              value={amountText}
+              onChangeText={setAmountText}
+              accessibilityLabel="Montant souhaite en FCFA"
+            />
+          </View>
+          <Text style={styles.currency}>FCFA</Text>
+        </View>
+        <Text style={styles.range}>
+          Entre {formatXOF(LOAN_MIN_AMOUNT)} et {formatXOF(LOAN_MAX_AMOUNT)}
+        </Text>
+      </View>
 
       {amount > 0 ? (
         <View style={styles.preview}>
           <View style={styles.previewRow}>
-            <Text style={styles.previewLabel}>Montant emprunte</Text>
-            <Text style={styles.previewValue}>{formatXOF(amount)}</Text>
+            <Text style={styles.previewLabel}>Taux</Text>
+            <Text style={styles.previewValue}>1,9 % · {formatXOF(interest)}</Text>
           </View>
           <View style={styles.previewRow}>
-            <Text style={styles.previewLabel}>Interet (1,9 %)</Text>
-            <Text style={styles.previewValue}>{formatXOF(interest)}</Text>
+            <Text style={styles.previewLabel}>Echeance</Text>
+            <Text style={styles.previewValue}>{formatDate(new Date(Date.now() + 30 * DAY_MS).toISOString())}</Text>
           </View>
           <View style={[styles.previewRow, styles.previewTotalRow]}>
-            <Text style={styles.previewTotalLabel}>Total a rembourser (30 jours)</Text>
-            <Text style={styles.previewTotalValue}>{formatXOF(amount + interest)}</Text>
+            <Text style={styles.previewLabel}>Total a rembourser</Text>
+            <Text style={[styles.previewValue, styles.previewTotalValue]}>{formatXOF(amount + interest)}</Text>
           </View>
         </View>
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <ActionButton tone="primary" label="Confirmer la demande" loadingLabel="Envoi de la demande…" onPress={submit} loading={loading} />
+      <ActionButton size="lg" label="Confirmer la demande" loadingLabel="Envoi de la demande…" onPress={submit} loading={loading} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: spacing.lg, backgroundColor: colors.background },
-  label: { fontSize: 13, fontWeight: "600", color: colors.text, marginBottom: spacing.xs },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: spacing.md,
-    fontSize: 18,
-    backgroundColor: colors.card,
-    marginBottom: spacing.md,
-  },
+  hero: { alignItems: "center", paddingVertical: spacing.xl },
+  label: { ...type.label, color: colors.textMuted },
+  amountRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "center", marginTop: spacing.sm, maxWidth: "100%" },
+  amountInput: { ...type.display, color: colors.primary, textAlign: "center", padding: 0, minWidth: 40 },
+  amountSizer: { opacity: 0, paddingHorizontal: 4 },
+  amountField: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, width: "100%", ...noWebOutline },
+  currency: { ...type.label, color: colors.textMuted, marginLeft: spacing.sm },
+  range: { ...type.label, color: colors.textMuted, marginTop: spacing.sm },
   preview: {
     backgroundColor: colors.card,
-    borderRadius: 10,
+    borderRadius: 12,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.md,
   },
-  previewRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs },
-  previewLabel: { color: colors.textMuted, fontSize: 14 },
-  previewValue: { color: colors.text, fontSize: 14, fontWeight: "600" },
-  previewTotalRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.xs, marginTop: spacing.xs },
-  previewTotalLabel: { color: colors.primary, fontWeight: "700", fontSize: 14 },
-  previewTotalValue: { color: colors.primary, fontWeight: "700", fontSize: 14 },
-  error: { color: colors.danger, marginBottom: spacing.md },
+  previewRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.xs },
+  previewLabel: { ...type.label, color: colors.textMuted },
+  previewValue: { ...type.body, color: colors.text },
+  previewTotalRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm, marginTop: spacing.xs },
+  previewTotalValue: { fontWeight: "700", color: colors.primary },
+  error: { ...type.body, color: colors.danger, marginBottom: spacing.md },
 });

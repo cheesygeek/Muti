@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Text, View, ActivityIndicator, StyleSheet } from "react-native";
+import { ActivityIndicator, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { hasSession } from "../src/api/client";
 import { verifyEmail, errorMessage } from "../src/api/auth";
 import { Button, ErrorBox, InfoBox } from "../src/components/ui";
+import { AuthShell } from "../src/components/AuthShell";
 import { colors, spacing } from "../src/theme";
 
 // Ouverte depuis le lien de l'e-mail : /app/verify-email?token=...
@@ -32,17 +33,15 @@ export default function VerifyEmail() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Adresse e-mail</Text>
-      {status === "loading" ? <ActivityIndicator size="large" color={colors.primary} /> : null}
+    <AuthShell title="Adresse e-mail">
+      {status === "loading" ? <ActivityIndicator size="large" color={colors.primary} style={styles.spinner} /> : null}
       {status === "ok" ? <InfoBox message="Votre adresse e-mail est confirmee. Merci !" /> : null}
       {status === "error" ? <ErrorBox message={error} /> : null}
       {status !== "loading" ? <Button onPress={next}>Continuer</Button> : null}
-    </View>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: spacing.lg, justifyContent: "center", backgroundColor: colors.background },
-  title: { fontSize: 24, fontWeight: "700", color: colors.primary, marginBottom: spacing.lg },
+  spinner: { marginVertical: spacing.lg },
 });

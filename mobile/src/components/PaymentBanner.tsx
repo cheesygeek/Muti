@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import type { Payment } from "../api/types";
-import { colors, spacing } from "../theme";
+import { colors, spacing, type } from "../theme";
 import { formatXOF } from "../format";
 import { openCheckout } from "../payments";
 
@@ -56,12 +56,12 @@ export function PaymentBanner({
 
 const styles = StyleSheet.create({
   box: { backgroundColor: "#E6F4FD", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  title: { color: "#0B5C8A", fontWeight: "700", fontSize: 14, marginBottom: 2 },
-  text: { color: "#0B5C8A", fontSize: 13, lineHeight: 18 },
+  title: { ...type.label, color: "#0B5C8A", marginBottom: spacing.xs },
+  text: { ...type.body, color: "#0B5C8A", lineHeight: 22 },
   row: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   btn: { flex: 1, borderRadius: 8, paddingVertical: 10, alignItems: "center" },
   btnPrimary: { backgroundColor: "#1DA1F2" },
-  btnPrimaryText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  btnPrimaryText: { ...type.label, color: "#fff" },
   btnGhost: { backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
-  btnGhostText: { color: colors.text, fontWeight: "600", fontSize: 13 },
+  btnGhostText: { ...type.label, color: colors.text },
 });

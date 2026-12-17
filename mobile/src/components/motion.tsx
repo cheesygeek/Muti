@@ -286,7 +286,7 @@ export function ActionButton({
           {/* Barre de progression une fois le bouton replie */}
           <Animated.View style={[act.fill, { opacity: trackOpacity, backgroundColor: t.track, width: "100%" }]} />
           <Animated.View style={[act.fill, { width: progressWidth, backgroundColor: t.fill, opacity: trackOpacity }]} />
-          <Animated.Text numberOfLines={1} style={[act.label, big && act.labelLg, { color: t.fg, opacity: labelOpacity }]}>
+          <Animated.Text numberOfLines={1} style={[act.label, { color: t.fg, opacity: labelOpacity }]}>
             {holding ? holdLabel : label}
           </Animated.Text>
           <Animated.View style={[act.loadingRow, { opacity: loadingOpacity }]} pointerEvents="none">
@@ -302,10 +302,10 @@ const act = StyleSheet.create({
   base: { overflow: "hidden", alignItems: "center", justifyContent: "center", marginTop: spacing.md },
   disabled: { opacity: 0.4 },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0 },
-  label: { fontWeight: "800", fontSize: 15, paddingHorizontal: spacing.md },
-  labelLg: { ...typeScale.body, fontWeight: "600" },
+  // Meme texte que Button (ui.tsx) : body en gras 700.
+  label: { ...typeScale.body, fontWeight: "700", paddingHorizontal: spacing.md },
   loadingRow: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  loadingText: { fontWeight: "700", fontSize: 12 },
+  loadingText: { ...typeScale.label },
 });
 
 // ---------------------------------------------------------------------------
@@ -539,7 +539,7 @@ const menu = StyleSheet.create({
     justifyContent: "center",
     marginRight: Platform.OS === "web" ? spacing.md : 0,
   },
-  avatarText: { color: colors.primary, fontWeight: "800", fontSize: 13 },
+  avatarText: { ...typeScale.label, color: colors.primary, letterSpacing: 0.4 },
   panel: {
     position: "absolute",
     width: MENU_WIDTH,
@@ -555,5 +555,5 @@ const menu = StyleSheet.create({
   item: { paddingVertical: 13, paddingHorizontal: spacing.md },
   itemBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   itemPressed: { backgroundColor: colors.background },
-  itemText: { fontSize: 15, color: colors.text, fontWeight: "600" },
+  itemText: { ...typeScale.body, color: colors.text },
 });

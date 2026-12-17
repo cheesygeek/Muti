@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { register, homeRouteFor, errorMessage, MIN_PASSWORD_LENGTH } from "../src/api/auth";
 import { Field, PasswordField, Button, ErrorBox, LinkText } from "../src/components/ui";
-import { HomeLink } from "../src/components/HomeLink";
+import { AuthShell } from "../src/components/AuthShell";
 import { PillSelector } from "../src/components/motion";
-import { colors, spacing } from "../src/theme";
+import { colors, spacing, type } from "../src/theme";
 
 type Role = "borrower" | "lender";
 
@@ -47,9 +47,7 @@ export default function Register() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <HomeLink />
-      <Text style={styles.title}>Creer un compte</Text>
+    <AuthShell title="Creer un compte" homeLink>
       <Text style={styles.subtitle}>Rejoignez Muti en quelques minutes.</Text>
 
       <Text style={styles.label}>Je souhaite</Text>
@@ -121,16 +119,14 @@ export default function Register() {
         <Text style={styles.muted}>Deja inscrit ?</Text>
         <LinkText onPress={() => router.replace("/login")}>Se connecter</LinkText>
       </View>
-    </ScrollView>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.primary },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.lg, marginTop: spacing.xs },
-  label: { fontSize: 13, fontWeight: "600", color: colors.text, marginBottom: spacing.xs },
+  subtitle: { ...type.body, color: colors.textMuted, marginBottom: spacing.lg },
+  label: { ...type.label, color: colors.textMuted, marginBottom: spacing.xs },
   nameRow: { flexDirection: "row", gap: spacing.sm },
   loginRow: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.lg },
-  muted: { color: colors.textMuted, fontSize: 14 },
+  muted: { ...type.body, color: colors.textMuted },
 });
