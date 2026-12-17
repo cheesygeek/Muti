@@ -1,0 +1,15 @@
+{
+  "name": "muti-brand-assets",
+  "private": true,
+  "type": "module",
+  "description": "Generation des icones, image de partage et visuels stores de Muti (voir README.md).",
+  "scripts": {
+    "icons": "node icons.mjs",
+    "og": "node og.mjs",
+    "store": "node store.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0",
+    "sharp": "^0.33.5"
+  }
+}

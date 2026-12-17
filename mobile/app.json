@@ -8,7 +8,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
+      "icon": "./assets/icon.png",
       "bundleIdentifier": "com.muti.app"
     },
     "android": {
@@ -32,6 +33,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
           "color": "#0B4F3F",
           "defaultChannel": "default"
         }
@@ -46,7 +48,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B4F3F"
+          "backgroundColor": "#0B4F3F",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
         }
       ]
     ],
