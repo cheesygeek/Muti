@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { View, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { hasSession, apiGet } from "../src/api/client";
 import { homeRouteFor } from "../src/api/auth";
 import type { User } from "../src/api/types";
-import { colors } from "../src/theme";
+import { colors, spacing, type } from "../src/theme";
 
 export default function Splash() {
   const router = useRouter();
@@ -27,11 +27,15 @@ export default function Splash() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <Text style={styles.brand}>Muti</Text>
+      <ActivityIndicator size="large" color={colors.accent} style={styles.spinner} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  // Meme vert que le splash natif (app.json) : pas de flash au passage.
+  container: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
+  brand: { ...type.display, color: "#fff" },
+  spinner: { marginTop: spacing.lg },
 });

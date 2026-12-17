@@ -42,6 +42,12 @@
           "photosPermission": "Muti a besoin d'acceder a vos photos pour envoyer vos documents KYC.",
           "cameraPermission": "Muti a besoin de l'appareil photo pour prendre une photo de vos documents KYC."
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B4F3F"
+        }
       ]
     ],
     "extra": {
