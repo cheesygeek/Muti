@@ -40,21 +40,21 @@ export default function Register() {
       });
       router.replace(homeRouteFor(user));
     } catch (err) {
-      setError(errorMessage(err, "Inscription impossible. Reessayez."));
+      setError(errorMessage(err, "Inscription impossible. Réessayez."));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthShell title="Creer un compte" homeLink>
+    <AuthShell title="Créer un compte" homeLink>
       <Text style={styles.subtitle}>Rejoignez Muti en quelques minutes.</Text>
 
       <Text style={styles.label}>Je souhaite</Text>
       <PillSelector
         options={[
           ["borrower", "Emprunter"],
-          ["lender", "Preter"],
+          ["lender", "Prêter"],
         ]}
         value={role}
         onChange={setRole}
@@ -63,7 +63,7 @@ export default function Register() {
 
       <View style={styles.nameRow}>
         <View style={{ flex: 1 }}>
-          <Field label="Prenom" value={firstName} onChangeText={setFirstName} autoComplete="given-name" editable={!loading} />
+          <Field label="Prénom" value={firstName} onChangeText={setFirstName} autoComplete="given-name" editable={!loading} />
         </View>
         <View style={{ flex: 1 }}>
           <Field label="Nom" value={lastName} onChangeText={setLastName} autoComplete="family-name" editable={!loading} />
@@ -81,13 +81,13 @@ export default function Register() {
         editable={!loading}
       />
       <Field
-        label="Numero de telephone"
+        label="Numéro de téléphone"
         value={phone}
         onChangeText={setPhone}
         placeholder="+225 07 00 00 00 01"
         keyboardType="phone-pad"
         autoComplete="tel"
-        hint="Utilise pour vous rappeler vos echeances par SMS."
+        hint="Utilisé pour vous rappeler vos échéances par SMS."
         editable={!loading}
       />
       <PasswordField
@@ -97,8 +97,8 @@ export default function Register() {
         placeholder="••••••••••••"
         autoComplete="new-password"
         editable={!loading}
-        error={tooShort ? `Encore ${MIN_PASSWORD_LENGTH - password.length} caractere(s) minimum.` : undefined}
-        hint={`${MIN_PASSWORD_LENGTH} caracteres minimum.`}
+        error={tooShort ? `Encore ${MIN_PASSWORD_LENGTH - password.length} caractère(s) minimum.` : undefined}
+        hint={`${MIN_PASSWORD_LENGTH} caractères minimum.`}
       />
       <PasswordField
         label="Confirmer le mot de passe"
@@ -112,11 +112,11 @@ export default function Register() {
 
       <ErrorBox message={error} />
       <Button onPress={submit} loading={loading} disabled={!canSubmit}>
-        Creer mon compte
+        Créer mon compte
       </Button>
 
       <View style={styles.loginRow}>
-        <Text style={styles.muted}>Deja inscrit ?</Text>
+        <Text style={styles.muted}>Déjà inscrit ?</Text>
         <LinkText onPress={() => router.replace("/login")}>Se connecter</LinkText>
       </View>
     </AuthShell>

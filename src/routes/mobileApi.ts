@@ -66,7 +66,7 @@ mobileApiRouter.post(
   (req, res) => {
     const user = req.auth!.user;
     if (user.kyc_status === "verified") {
-      res.status(409).json({ error: "Vos documents ont deja ete envoyes." });
+      res.status(409).json({ error: "Vos documents ont déjà été envoyés." });
       return;
     }
     const files = req.files as Record<string, Express.Multer.File[]> | undefined;
@@ -74,12 +74,12 @@ mobileApiRouter.post(
     const contractFile = extractFile(files, "contractDocument");
 
     if (!idFile || !isAllowedContentType(idFile.mimetype)) {
-      res.status(400).json({ error: "Piece d'identite manquante ou format non supporte (JPEG/PNG/PDF)." });
+      res.status(400).json({ error: "Pièce d'identité manquante ou format non supporté (JPEG/PNG/PDF)." });
       return;
     }
     // Le contrat de travail n'est demande qu'aux emprunteurs.
     if (user.role === "borrower" && (!contractFile || !isAllowedContentType(contractFile.mimetype))) {
-      res.status(400).json({ error: "Contrat de travail manquant ou format non supporte (JPEG/PNG/PDF)." });
+      res.status(400).json({ error: "Contrat de travail manquant ou format non supporté (JPEG/PNG/PDF)." });
       return;
     }
 
@@ -151,7 +151,7 @@ mobileApiRouter.post("/loans/:id/repay", requireRole("borrower"), async (req, re
   const loanId = parseInt(req.params.id, 10);
   const loan = getLoanById(loanId);
   if (!loan || loan.borrower_id !== req.auth!.userId) {
-    res.status(404).json({ error: "Pret introuvable." });
+    res.status(404).json({ error: "Prêt introuvable." });
     return;
   }
   try {

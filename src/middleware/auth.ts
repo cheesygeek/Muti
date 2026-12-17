@@ -21,7 +21,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   const userId = verifyAccessToken(token);
   const user = userId ? getUserById(userId) : undefined;
   if (!user) {
-    res.status(401).json({ error: "Session invalide ou expiree." });
+    res.status(401).json({ error: "Session invalide ou expirée." });
     return;
   }
   req.auth = { userId: user.id, user };
@@ -32,7 +32,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 // documents d'identite aient ete envoyes.
 export function requireKyc(req: Request, res: Response, next: NextFunction): void {
   if (req.auth?.user.kyc_status !== "verified") {
-    res.status(403).json({ error: "Ajoutez d'abord vos documents d'identite pour continuer.", code: "kyc_required" });
+    res.status(403).json({ error: "Ajoutez d'abord vos documents d'identité pour continuer.", code: "kyc_required" });
     return;
   }
   next();

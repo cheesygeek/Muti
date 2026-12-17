@@ -24,18 +24,18 @@ export default function ForgotPassword() {
       await forgotPassword(email.trim());
       setSent(true);
     } catch (err) {
-      setError(errorMessage(err, "Envoi impossible. Reessayez."));
+      setError(errorMessage(err, "Envoi impossible. Réessayez."));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthShell title="Mot de passe oublie" homeLink>
+    <AuthShell title="Mot de passe oublié" homeLink>
       <Text style={styles.subtitle}>Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</Text>
 
       {sent ? (
-        <InfoBox message="Si un compte existe avec cette adresse, un e-mail vient d'etre envoye. Le lien est valable 1 heure." />
+        <InfoBox message="Si un compte existe avec cette adresse, un e-mail vient d'être envoyé. Le lien est valable 1 heure." />
       ) : (
         <>
           <Field
@@ -56,7 +56,7 @@ export default function ForgotPassword() {
       )}
 
       <View style={styles.back}>
-        <LinkText onPress={() => router.replace("/login")}>Retour a la connexion</LinkText>
+        <LinkText onPress={() => router.replace("/login")}>Retour à la connexion</LinkText>
       </View>
     </AuthShell>
   );

@@ -24,7 +24,7 @@ export default function Login() {
       const user = await login(email.trim(), password);
       router.replace(homeRouteFor(user));
     } catch (err) {
-      setError(errorMessage(err, "Connexion impossible. Reessayez."));
+      setError(errorMessage(err, "Connexion impossible. Réessayez."));
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export default function Login() {
           onSubmitEditing={submit}
         />
         <View style={styles.forgot}>
-          <LinkText onPress={() => router.push("/forgot-password")}>Mot de passe oublie ?</LinkText>
+          <LinkText onPress={() => router.push("/forgot-password")}>Mot de passe oublié ?</LinkText>
         </View>
 
         <ErrorBox message={error} />
@@ -65,7 +65,7 @@ export default function Login() {
 
         <View style={styles.registerRow}>
           <Text style={styles.muted}>Pas encore de compte ?</Text>
-          <LinkText onPress={() => router.push("/register")}>Creer un compte</LinkText>
+          <LinkText onPress={() => router.push("/register")}>Créer un compte</LinkText>
         </View>
       </AuthShell>
     </KeyboardAvoidingView>

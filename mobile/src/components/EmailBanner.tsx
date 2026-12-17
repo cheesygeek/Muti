@@ -25,8 +25,8 @@ export function EmailBanner({ verified }: { verified: boolean }) {
     <View style={styles.banner}>
       <Text style={styles.text}>
         {state === "sent"
-          ? "E-mail envoye : cliquez sur le lien recu pour confirmer votre adresse."
-          : "Confirmez votre adresse e-mail pour securiser votre compte."}
+          ? "E-mail envoyé : cliquez sur le lien reçu pour confirmer votre adresse."
+          : "Confirmez votre adresse e-mail pour sécuriser votre compte."}
       </Text>
       {state !== "sent" ? (
         <Pressable onPress={resend} disabled={state === "sending"} accessibilityRole="button" style={styles.linkHit}>

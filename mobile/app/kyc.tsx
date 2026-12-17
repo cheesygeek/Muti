@@ -90,7 +90,7 @@ export default function Kyc() {
 
   async function submit() {
     if (!idDoc) {
-      setError("Merci d'ajouter une photo de votre piece d'identite.");
+      setError("Merci d'ajouter une photo de votre pièce d'identité.");
       return;
     }
     if (role === "borrower" && !contractDoc) {
@@ -110,7 +110,7 @@ export default function Kyc() {
       const { user: updated } = await apiUpload<{ user: User }>("/api/mobile/kyc", formData);
       router.replace(homeRouteFor(updated));
     } catch (err) {
-      setError(errorMessage(err, "Echec de l'envoi des documents."));
+      setError(errorMessage(err, "Échec de l'envoi des documents."));
     } finally {
       setLoading(false);
     }
@@ -118,15 +118,15 @@ export default function Kyc() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Verifiez votre identite</Text>
+      <Text style={styles.title}>Vérifiez votre identité</Text>
       <Text style={styles.subtitle}>
         {role === "borrower"
-          ? "Derniere etape : ajoutez votre piece d'identite et votre contrat de travail (photo ou capture). Ils servent a verifier votre identite (KYC)."
-          : "Derniere etape : ajoutez votre piece d'identite (photo ou capture). Elle sert a verifier votre identite (KYC)."}
+          ? "Dernière étape : ajoutez votre pièce d'identité et votre contrat de travail (photo ou capture). Ils servent à vérifier votre identité (KYC)."
+          : "Dernière étape : ajoutez votre pièce d'identité (photo ou capture). Elle sert à vérifier votre identité (KYC)."}
       </Text>
 
-      <StepLabel n={1}>Piece d'identite</StepLabel>
-      <DocPicker label="Piece d'identite" doc={idDoc} onPick={async () => setIdDoc(await pickDocument())} />
+      <StepLabel n={1}>Pièce d'identité</StepLabel>
+      <DocPicker label="Pièce d'identité" doc={idDoc} onPick={async () => setIdDoc(await pickDocument())} />
 
       {role === "borrower" ? (
         <>
@@ -145,7 +145,7 @@ export default function Kyc() {
         Envoyer mes documents
       </Button>
       <Pressable style={styles.signOut} onPress={signOut} accessibilityRole="button">
-        <Text style={styles.signOutText}>Se deconnecter</Text>
+        <Text style={styles.signOutText}>Se déconnecter</Text>
       </Pressable>
     </ScrollView>
   );

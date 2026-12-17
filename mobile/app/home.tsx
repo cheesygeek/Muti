@@ -64,9 +64,9 @@ function progressOf(loan: Loan): number {
 function dueText(loan: Loan): string {
   if (!loan.due_at) return "";
   const d = daysUntil(loan.due_at);
-  if (loan.status === "late" || d < 0) return `Echeance depassee · ${formatDate(loan.due_at)}`;
-  if (d === 0) return "Echeance aujourd'hui";
-  return `Echeance dans ${d} jour${d > 1 ? "s" : ""} · ${formatDate(loan.due_at)}`;
+  if (loan.status === "late" || d < 0) return `Échéance dépassée · ${formatDate(loan.due_at)}`;
+  if (d === 0) return "Échéance aujourd'hui";
+  return `Échéance dans ${d} jour${d > 1 ? "s" : ""} · ${formatDate(loan.due_at)}`;
 }
 
 export default function Home() {
@@ -181,7 +181,7 @@ export default function Home() {
             initials={initialsOf(user?.first_name, user?.last_name, user?.name)}
             items={[
               { label: "Changer le mot de passe", onPress: () => router.push("/change-password") },
-              { label: "Se deconnecter", onPress: logout, danger: true },
+              { label: "Se déconnecter", onPress: logout, danger: true },
             ]}
           />
         ),
@@ -194,10 +194,10 @@ export default function Home() {
       {/* Bloc du haut, bord a bord : pret en cours, ou invitation a emprunter */}
       <View style={styles.hero}>
         <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
-        <Text style={styles.greetingSub}>Empruntez de 10 000 a 100 000 XOF et remboursez a 30 jours.</Text>
+        <Text style={styles.greetingSub}>Empruntez de 10 000 à 100 000 XOF et remboursez à 30 jours.</Text>
         {current ? (
           <>
-            <Text style={styles.heroLabel}>{current.status === "late" ? "Pret en retard" : "A rembourser"}</Text>
+            <Text style={styles.heroLabel}>{current.status === "late" ? "Prêt en retard" : "À rembourser"}</Text>
             <HeroAmount value={current.amount_due ?? current.amount} />
             <Text style={[styles.heroSub, current.status === "late" && styles.heroSubLate]}>{dueText(current)}</Text>
             <View style={styles.heroTrack}>
@@ -223,20 +223,20 @@ export default function Home() {
           <>
             <Text style={styles.heroLabel}>Demande en cours</Text>
             <HeroAmount value={waiting.amount} />
-            <Text style={styles.heroSub}>En attente d'un preteur. Vous serez prevenu des qu'elle est financee.</Text>
+            <Text style={styles.heroSub}>En attente d'un prêteur. Vous serez prévenu dès qu'elle est financée.</Text>
           </>
         ) : (
           <>
-            <Text style={styles.heroLabel}>Pret disponible jusqu'a</Text>
+            <Text style={styles.heroLabel}>Prêt disponible jusqu'à</Text>
             <HeroAmount value={100000} />
-            <Text style={styles.heroSub}>Des 10 000 XOF · cout de 1,9 % pour 30 jours</Text>
-            <ActionButton size="lg" label="Demander un pret" disabled={!canRequest} onPress={() => router.push("/loan-request")} />
+            <Text style={styles.heroSub}>Dès 10 000 XOF · coût de 1,9 % pour 30 jours</Text>
+            <ActionButton size="lg" label="Demander un prêt" disabled={!canRequest} onPress={() => router.push("/loan-request")} />
           </>
         )}
         <View style={styles.statsRow}>
-          <Stat value={formatXOF(totalBorrowed)} spoken={spokenXOF(totalBorrowed)} label="Total emprunte" />
+          <Stat value={formatXOF(totalBorrowed)} spoken={spokenXOF(totalBorrowed)} label="Total emprunté" />
           <View style={styles.statDivider} />
-          <Stat value={String(repaidLoans.length)} label={repaidLoans.length > 1 ? "Prets rembourses" : "Pret rembourse"} />
+          <Stat value={String(repaidLoans.length)} label={repaidLoans.length > 1 ? "Prêts remboursés" : "Prêt remboursé"} />
           <View style={styles.statDivider} />
           <Stat value={String(loans.length)} label={loans.length > 1 ? "Demandes" : "Demande"} />
         </View>
@@ -263,8 +263,8 @@ export default function Home() {
         <View style={styles.alert}>
           <Text style={styles.alertText}>
             {alertLoan.status === "late"
-              ? `Votre pret #${alertLoan.id} est en retard. Remboursez des que possible pour eviter des frais.`
-              : `Votre pret #${alertLoan.id} arrive bientot a echeance. Pensez a le rembourser.`}
+              ? `Votre prêt #${alertLoan.id} est en retard. Remboursez dès que possible pour éviter des frais.`
+              : `Votre prêt #${alertLoan.id} arrive bientôt à échéance. Pensez à le rembourser.`}
           </Text>
         </View>
       ) : null}
@@ -273,14 +273,14 @@ export default function Home() {
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
             {current
-              ? "Remboursez votre pret en cours avant d'en redemander un."
-              : "Une seule demande a la fois : attendez qu'elle soit financee."}
+              ? "Remboursez votre prêt en cours avant d'en redemander un."
+              : "Une seule demande à la fois : attendez qu'elle soit financée."}
           </Text>
         </View>
       ) : null}
 
       {/* Historique */}
-      <Text style={styles.sectionTitle}>{current ? "Autres prets" : "Vos prets"}</Text>
+      <Text style={styles.sectionTitle}>{current ? "Autres prêts" : "Vos prêts"}</Text>
       {loans.length === 0 ? (
         <EmptyState
           title="Pas encore de prêt"
@@ -290,8 +290,8 @@ export default function Home() {
         />
       ) : history.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Aucun autre pret</Text>
-          <Text style={styles.emptyText}>Vos prets precedents apparaitront ici une fois rembourses.</Text>
+          <Text style={styles.emptyTitle}>Aucun autre prêt</Text>
+          <Text style={styles.emptyText}>Vos prêts précédents apparaîtront ici une fois remboursés.</Text>
         </View>
       ) : (
         history.map((loan) => {
@@ -305,13 +305,13 @@ export default function Home() {
                 </View>
               </View>
               {loan.status === "repaid" && loan.repaid_at ? (
-                <Text style={styles.meta}>Rembourse le {formatDate(loan.repaid_at)}</Text>
+                <Text style={styles.meta}>Remboursé le {formatDate(loan.repaid_at)}</Text>
               ) : loan.status === "requested" ? (
                 <Text style={styles.meta}>Demande du {formatDate(loan.requested_at)}</Text>
               ) : null}
               {loan.interest_amount !== null && loan.status !== "cancelled" ? (
                 <Text style={styles.meta}>
-                  Cout du pret : <Text style={styles.metaStrong}>{formatXOF(loan.interest_amount)}</Text> (1,9 %)
+                  Coût du prêt : <Text style={styles.metaStrong}>{formatXOF(loan.interest_amount)}</Text> (1,9 %)
                 </Text>
               ) : null}
             </View>
@@ -319,12 +319,12 @@ export default function Home() {
         })
       )}
 
-      {/* Comment ca marche */}
+      {/* Comment ça marche */}
       <View style={styles.howto}>
-        <Text style={styles.howtoTitle}>Comment ca marche</Text>
-        <Text style={styles.howtoLine}>• Vous demandez un pret ; un preteur le finance en entier.</Text>
+        <Text style={styles.howtoTitle}>Comment ça marche</Text>
+        <Text style={styles.howtoLine}>• Vous demandez un prêt ; un prêteur le finance en entier.</Text>
         <Text style={styles.howtoLine}>• Les fonds arrivent sur votre compte Wave.</Text>
-        <Text style={styles.howtoLine}>• A 30 jours, vous remboursez le montant et 1,9 % de cout, avec Wave.</Text>
+        <Text style={styles.howtoLine}>• À 30 jours, vous remboursez le montant et 1,9 % de coût, avec Wave.</Text>
       </View>
     </ScrollView>
     </SkeletonHandoff>

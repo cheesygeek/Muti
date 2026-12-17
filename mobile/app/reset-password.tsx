@@ -26,7 +26,7 @@ export default function ResetPassword() {
       await resetPassword(String(token), password);
       setDone(true);
     } catch (err) {
-      setError(errorMessage(err, "Reinitialisation impossible. Reessayez."));
+      setError(errorMessage(err, "Réinitialisation impossible. Réessayez."));
     } finally {
       setLoading(false);
     }
@@ -36,22 +36,22 @@ export default function ResetPassword() {
     <AuthShell title="Nouveau mot de passe">
 
       {!token ? (
-        <ErrorBox message="Lien invalide. Refaites une demande depuis « Mot de passe oublie »." />
+        <ErrorBox message="Lien invalide. Refaites une demande depuis « Mot de passe oublié »." />
       ) : done ? (
         <>
-          <InfoBox message="Mot de passe modifie. Vous pouvez vous connecter." />
+          <InfoBox message="Mot de passe modifié. Vous pouvez vous connecter." />
           <Button onPress={() => router.replace("/login")}>Se connecter</Button>
         </>
       ) : (
         <>
-          <Text style={styles.subtitle}>Choisissez un mot de passe d'au moins {MIN_PASSWORD_LENGTH} caracteres.</Text>
+          <Text style={styles.subtitle}>Choisissez un mot de passe d'au moins {MIN_PASSWORD_LENGTH} caractères.</Text>
           <PasswordField
             label="Nouveau mot de passe"
             value={password}
             onChangeText={setPassword}
             autoComplete="new-password"
             editable={!loading}
-            error={tooShort ? `Encore ${MIN_PASSWORD_LENGTH - password.length} caractere(s) minimum.` : undefined}
+            error={tooShort ? `Encore ${MIN_PASSWORD_LENGTH - password.length} caractère(s) minimum.` : undefined}
           />
           <PasswordField
             label="Confirmer le mot de passe"
@@ -69,7 +69,7 @@ export default function ResetPassword() {
       )}
 
       <View style={styles.back}>
-        <LinkText onPress={() => router.replace("/login")}>Retour a la connexion</LinkText>
+        <LinkText onPress={() => router.replace("/login")}>Retour à la connexion</LinkText>
       </View>
     </AuthShell>
   );

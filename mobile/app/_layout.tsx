@@ -21,15 +21,15 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: "Connexion", headerShown: false }} />
         <Stack.Screen name="register" options={{ title: "Inscription" }} />
-        <Stack.Screen name="forgot-password" options={{ title: "Mot de passe oublie" }} />
+        <Stack.Screen name="forgot-password" options={{ title: "Mot de passe oublié" }} />
         <Stack.Screen name="reset-password" options={{ title: "Nouveau mot de passe" }} />
         <Stack.Screen name="verify-email" options={{ title: "Adresse e-mail" }} />
-        <Stack.Screen name="kyc" options={{ title: "Verification d'identite", headerBackVisible: false }} />
+        <Stack.Screen name="kyc" options={{ title: "Vérification d'identité", headerBackVisible: false }} />
         <Stack.Screen name="change-password" options={{ title: "Mot de passe" }} />
         <Stack.Screen name="home" options={{ title: "Muti", headerBackVisible: false }} />
-        <Stack.Screen name="lender" options={{ title: "Muti preteur", headerBackVisible: false }} />
+        <Stack.Screen name="lender" options={{ title: "Muti prêteur", headerBackVisible: false }} />
         <Stack.Screen name="payment-return" options={{ headerShown: false }} />
-        <Stack.Screen name="loan-request" options={{ title: "Demander un pret" }} />
+        <Stack.Screen name="loan-request" options={{ title: "Demander un prêt" }} />
       </Stack>
       </View>
     </SafeAreaProvider>

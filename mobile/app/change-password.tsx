@@ -28,7 +28,7 @@ export default function ChangePassword() {
       setNext("");
       setConfirm("");
     } catch (err) {
-      setError(errorMessage(err, "Changement impossible. Reessayez."));
+      setError(errorMessage(err, "Changement impossible. Réessayez."));
     } finally {
       setLoading(false);
     }
@@ -36,8 +36,8 @@ export default function ChangePassword() {
 
   return (
     <AuthShell title="Changer le mot de passe">
-      <Text style={styles.subtitle}>Vos autres appareils seront deconnectes et un e-mail de confirmation vous sera envoye.</Text>
-      {done ? <InfoBox message="Mot de passe modifie." /> : null}
+      <Text style={styles.subtitle}>Vos autres appareils seront déconnectés et un e-mail de confirmation vous sera envoyé.</Text>
+      {done ? <InfoBox message="Mot de passe modifié." /> : null}
       <PasswordField label="Mot de passe actuel" value={current} onChangeText={setCurrent} autoComplete="current-password" editable={!loading} />
       <PasswordField
         label="Nouveau mot de passe"
@@ -45,8 +45,8 @@ export default function ChangePassword() {
         onChangeText={setNext}
         autoComplete="new-password"
         editable={!loading}
-        error={tooShort ? `Encore ${MIN_PASSWORD_LENGTH - next.length} caractere(s) minimum.` : undefined}
-        hint={`${MIN_PASSWORD_LENGTH} caracteres minimum.`}
+        error={tooShort ? `Encore ${MIN_PASSWORD_LENGTH - next.length} caractère(s) minimum.` : undefined}
+        hint={`${MIN_PASSWORD_LENGTH} caractères minimum.`}
       />
       <PasswordField
         label="Confirmer le nouveau mot de passe"

@@ -34,7 +34,7 @@ export default function LoanRequest() {
 
   async function submit() {
     if (!isValidAmount) {
-      setError(`Le montant doit etre entre ${formatXOF(LOAN_MIN_AMOUNT)} et ${formatXOF(LOAN_MAX_AMOUNT)}.`);
+      setError(`Le montant doit être entre ${formatXOF(LOAN_MIN_AMOUNT)} et ${formatXOF(LOAN_MAX_AMOUNT)}.`);
       return;
     }
     setError(null);
@@ -44,7 +44,7 @@ export default function LoanRequest() {
       // Meme destination qu'avant, apres l'ecran de confirmation.
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Echec de la demande.");
+      setError(err instanceof Error ? err.message : "Échec de la demande.");
     } finally {
       setLoading(false);
     }
@@ -61,7 +61,7 @@ export default function LoanRequest() {
       />
       {/* Le montant demande en heros */}
       <View style={styles.hero}>
-        <Text style={styles.label}>Montant souhaite</Text>
+        <Text style={styles.label}>Montant souhaité</Text>
         <View style={styles.amountRow}>
           {/* Le texte invisible donne sa largeur au champ, pour que "FCFA" le suive. */}
           <View>
@@ -75,7 +75,7 @@ export default function LoanRequest() {
               keyboardType="number-pad"
               value={amountText}
               onChangeText={setAmountText}
-              accessibilityLabel="Montant souhaite en FCFA"
+              accessibilityLabel="Montant souhaité en FCFA"
             />
           </View>
           <Text style={styles.currency}>FCFA</Text>
@@ -92,11 +92,11 @@ export default function LoanRequest() {
             <Text style={styles.previewValue}>1,9 % · {formatXOF(interest)}</Text>
           </View>
           <View style={styles.previewRow}>
-            <Text style={styles.previewLabel}>Echeance</Text>
+            <Text style={styles.previewLabel}>Échéance</Text>
             <Text style={styles.previewValue}>{formatDate(new Date(Date.now() + 30 * DAY_MS).toISOString())}</Text>
           </View>
           <View style={[styles.previewRow, styles.previewTotalRow]}>
-            <Text style={styles.previewLabel}>Total a rembourser</Text>
+            <Text style={styles.previewLabel}>Total à rembourser</Text>
             <Text style={[styles.previewValue, styles.previewTotalValue]} accessibilityLabel={`${(amount + interest).toLocaleString("fr-FR")} francs CFA`}>
               {formatXOF(amount + interest)}
             </Text>

@@ -45,7 +45,7 @@ const limit = (windowMs: number, prod: number, dev: number) =>
     limit: IS_PROD ? prod : dev,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    message: { error: "Trop de tentatives. Reessayez plus tard." },
+    message: { error: "Trop de tentatives. Réessayez plus tard." },
   });
 
 const asyncHandler =
@@ -108,23 +108,23 @@ authRouter.post(
       return;
     }
     if (!firstName || !lastName || firstName.length > 100 || lastName.length > 100) {
-      res.status(400).json({ error: "Prenom et nom requis." });
+      res.status(400).json({ error: "Prénom et nom requis." });
       return;
     }
     if (!isValidE164(phone)) {
-      res.status(400).json({ error: "Numero de telephone invalide. Exemple : +225 07 00 00 00 01." });
+      res.status(400).json({ error: "Numéro de téléphone invalide. Exemple : +225 07 00 00 00 01." });
       return;
     }
     if (!role) {
-      res.status(400).json({ error: "Merci de choisir un profil : emprunteur ou preteur." });
+      res.status(400).json({ error: "Merci de choisir un profil : emprunteur ou prêteur." });
       return;
     }
     if (getUserByEmail(email)) {
-      res.status(409).json({ error: "Cette adresse e-mail est deja utilisee." });
+      res.status(409).json({ error: "Cette adresse e-mail est déjà utilisée." });
       return;
     }
     if (getUserByPhone(phone)) {
-      res.status(409).json({ error: "Ce numero de telephone est deja utilise." });
+      res.status(409).json({ error: "Ce numéro de téléphone est déjà utilisé." });
       return;
     }
 
@@ -135,7 +135,7 @@ authRouter.post(
     } catch (err) {
       // Inscription simultanee avec la meme adresse : la contrainte d'unicite tranche.
       if ((err as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE") {
-        res.status(409).json({ error: "Cette adresse e-mail ou ce numero est deja utilise." });
+        res.status(409).json({ error: "Cette adresse e-mail ou ce numéro est déjà utilisé." });
         return;
       }
       throw err;
@@ -172,7 +172,7 @@ authRouter.post(
     const rotated = rotateRefreshToken(str(req.body?.refreshToken), req.header("user-agent"));
     const user = rotated ? getUserById(rotated.userId) : undefined;
     if (!rotated || !user) {
-      res.status(401).json({ error: "Session expiree. Reconnectez-vous." });
+      res.status(401).json({ error: "Session expirée. Reconnectez-vous." });
       return;
     }
     const { token, expiresAt } = signAccessToken(user.id);
@@ -194,7 +194,7 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const userId = consumeOneTimeToken("email_verifications", str(req.body?.token));
     if (!userId) {
-      res.status(401).json({ error: "Lien de verification invalide ou expire." });
+      res.status(401).json({ error: "Lien de vérification invalide ou expiré." });
       return;
     }
     markEmailVerified(userId);
@@ -209,7 +209,7 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const user = req.auth!.user;
     if (user.email_verified_at) {
-      res.status(409).json({ error: "Adresse e-mail deja verifiee." });
+      res.status(409).json({ error: "Adresse e-mail déjà vérifiée." });
       return;
     }
     if (!user.email) {
@@ -256,7 +256,7 @@ authRouter.post(
     const userId = consumeOneTimeToken("password_resets", str(req.body?.token));
     const user = userId ? getUserById(userId) : undefined;
     if (!user) {
-      res.status(401).json({ error: "Lien de reinitialisation invalide ou expire." });
+      res.status(401).json({ error: "Lien de réinitialisation invalide ou expiré." });
       return;
     }
     updatePasswordHash(user.id, await bcrypt.hash(newPassword, BCRYPT_ROUNDS));
@@ -285,7 +285,7 @@ authRouter.post(
       return;
     }
     if (currentPassword === newPassword) {
-      res.status(400).json({ error: "Le nouveau mot de passe doit etre different de l'actuel." });
+      res.status(400).json({ error: "Le nouveau mot de passe doit être différent de l'actuel." });
       return;
     }
     updatePasswordHash(user.id, await bcrypt.hash(newPassword, BCRYPT_ROUNDS));

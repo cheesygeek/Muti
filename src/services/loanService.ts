@@ -11,7 +11,7 @@ export class LoanAmountOutOfBoundsError extends Error {}
 export function validateLoanAmount(amount: number): void {
   if (!Number.isInteger(amount) || amount < LOAN_MIN_AMOUNT || amount > LOAN_MAX_AMOUNT) {
     throw new LoanAmountOutOfBoundsError(
-      `Le montant doit etre un entier entre ${LOAN_MIN_AMOUNT} et ${LOAN_MAX_AMOUNT} XOF.`
+      `Le montant doit être un entier entre ${LOAN_MIN_AMOUNT} et ${LOAN_MAX_AMOUNT} XOF.`
     );
   }
 }

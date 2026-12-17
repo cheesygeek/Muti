@@ -17,7 +17,7 @@ export default function PaymentReturn() {
           <Text style={[styles.iconGlyph, { color: colors.primary }]}>✓</Text>
         </View>
         <Text style={[styles.status, { color: "#fff" }]}>Merci !</Text>
-        <Text style={styles.successLabel}>Verification de votre paiement…</Text>
+        <Text style={styles.successLabel}>Vérification de votre paiement…</Text>
         <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.lg }} />
         <Redirect href="/" />
       </View>
@@ -29,7 +29,7 @@ export default function PaymentReturn() {
         <Text style={[styles.iconGlyph, { color: colors.danger }]}>✕</Text>
       </View>
       <Text style={[styles.status, { color: colors.danger }]}>Paiement non abouti</Text>
-      <Text style={styles.text}>Le paiement a ete refuse ou interrompu. Aucun montant n'a ete preleve par Muti.</Text>
+      <Text style={styles.text}>Le paiement a été refusé ou interrompu. Aucun montant n'a été prélevé par Muti.</Text>
       <View style={{ marginTop: spacing.lg, alignSelf: "stretch" }}>
         <Button onPress={() => router.replace("/")}>Retour</Button>
       </View>

@@ -59,12 +59,12 @@ function progressOf(f: LenderFunding): number {
 }
 
 function dueText(f: LenderFunding): string {
-  if (f.status === "repaid") return f.repaid_at ? `Rembourse le ${formatDate(f.repaid_at)}` : "Rembourse";
+  if (f.status === "repaid") return f.repaid_at ? `Remboursé le ${formatDate(f.repaid_at)}` : "Remboursé";
   if (!f.due_at) return "";
   const d = daysUntil(f.due_at);
-  if (f.status === "late" || d < 0) return "Echeance depassee";
-  if (d === 0) return "Echeance aujourd'hui";
-  return `Echeance dans ${d} jour${d > 1 ? "s" : ""} · ${formatDate(f.due_at)}`;
+  if (f.status === "late" || d < 0) return "Échéance dépassée";
+  if (d === 0) return "Échéance aujourd'hui";
+  return `Échéance dans ${d} jour${d > 1 ? "s" : ""} · ${formatDate(f.due_at)}`;
 }
 
 export default function Lender() {
@@ -129,7 +129,7 @@ export default function Lender() {
         openCheckout(payment.checkout_url);
       }
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : "Echec du financement.", ok: false });
+      setMessage({ text: err instanceof Error ? err.message : "Échec du financement.", ok: false });
       await load();
     } finally {
       setFundingId(null);
@@ -179,7 +179,7 @@ export default function Lender() {
             initials={initialsOf(user?.first_name, user?.last_name, user?.name)}
             items={[
               { label: "Changer le mot de passe", onPress: () => router.push("/change-password") },
-              { label: "Se deconnecter", onPress: logout, danger: true },
+              { label: "Se déconnecter", onPress: logout, danger: true },
             ]}
           />
         ),
@@ -192,18 +192,18 @@ export default function Lender() {
       {/* Bloc du haut, bord a bord : synthese du portefeuille */}
       <View style={styles.hero}>
         <Text style={styles.greeting}>Bonjour {user?.first_name ?? user?.name ?? ""}</Text>
-        <Text style={styles.greetingSub}>Financez des prets de 30 jours et recevez capital + interets.</Text>
-        <Text style={styles.heroLabel}>Capital engage</Text>
+        <Text style={styles.greetingSub}>Financez des prêts de 30 jours et recevez capital + intérêts.</Text>
+        <Text style={styles.heroLabel}>Capital engagé</Text>
         <HeroAmount value={committed} />
         <Text style={styles.heroSub}>
           {running.length === 0
-            ? "Aucun pret en cours pour le moment."
-            : `${running.length} pret${running.length > 1 ? "s" : ""} en cours · gain attendu ${formatXOF(expectedGain)}`}
+            ? "Aucun prêt en cours pour le moment."
+            : `${running.length} prêt${running.length > 1 ? "s" : ""} en cours · gain attendu ${formatXOF(expectedGain)}`}
         </Text>
         <View style={styles.statsRow}>
-          <Stat value={formatXOF(earned)} spoken={spokenXOF(earned)} label="Gains recus" />
+          <Stat value={formatXOF(earned)} spoken={spokenXOF(earned)} label="Gains reçus" />
           <View style={styles.statDivider} />
-          <Stat value={String(fundings.length)} label={fundings.length > 1 ? "Prets finances" : "Pret finance"} />
+          <Stat value={String(fundings.length)} label={fundings.length > 1 ? "Prêts financés" : "Prêt financé"} />
           <View style={styles.statDivider} />
           <Stat value={String(requests.length)} label={requests.length > 1 ? "Demandes ouvertes" : "Demande ouverte"} />
         </View>
@@ -227,7 +227,7 @@ export default function Lender() {
       ) : null}
 
       {/* Demandes */}
-      <Text style={styles.sectionTitle}>Demandes a financer</Text>
+      <Text style={styles.sectionTitle}>Demandes à financer</Text>
       {requests.length === 0 ? (
         <EmptyState
           title="Aucune demande pour l'instant"
@@ -246,18 +246,18 @@ export default function Lender() {
                 </View>
               </View>
               <Text style={styles.meta}>
-                {r.tenor_days} jours · echeance vers le {formatDate(dueDate)}
+                {r.tenor_days} jours · échéance vers le {formatDate(dueDate)}
               </Text>
               <Text style={styles.meta}>
-                Rendement {((r.lender_return / r.amount) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} % (50 % de l'interet)
+                Rendement {((r.lender_return / r.amount) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} % (50 % de l'intérêt)
               </Text>
 
               {confirming ? (
                 <View style={styles.confirmBox}>
                   <Text style={styles.confirmText}>
-                    Vous allez payer {formatXOF(r.amount)} avec Wave pour financer ce pret. Vous recevrez{" "}
-                    {formatXOF(r.amount + r.lender_return)} sur votre compte Wave a l'echeance.
-                    {pending.mode === "mock" ? " (Mode test : simulation, aucun argent reel.)" : ""}
+                    Vous allez payer {formatXOF(r.amount)} avec Wave pour financer ce prêt. Vous recevrez{" "}
+                    {formatXOF(r.amount + r.lender_return)} sur votre compte Wave à l'échéance.
+                    {pending.mode === "mock" ? " (Mode test : simulation, aucun argent réel.)" : ""}
                   </Text>
                   {/* Paiement reel : on demande un appui maintenu plutot qu'un simple toucher. */}
                   <ActionButton
@@ -279,7 +279,7 @@ export default function Lender() {
                 </View>
               ) : (
                 <View style={styles.mainButton}>
-                  <Button onPress={() => setConfirmId(r.id)}>Financer ce pret</Button>
+                  <Button onPress={() => setConfirmId(r.id)}>Financer ce prêt</Button>
                 </View>
               )}
             </View>
@@ -288,12 +288,12 @@ export default function Lender() {
       )}
 
       {/* Prets finances */}
-      <Text style={styles.sectionTitle}>Mes prets finances</Text>
+      <Text style={styles.sectionTitle}>Mes prêts financés</Text>
       {fundings.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Pas encore de pret finance</Text>
+          <Text style={styles.emptyTitle}>Pas encore de prêt financé</Text>
           <Text style={styles.emptyText}>
-            Vos prets apparaitront ici avec leur echeance et le gain attendu. Le capital est rembourse en une fois, a 30 jours.
+            Vos prêts apparaîtront ici avec leur échéance et le gain attendu. Le capital est remboursé en une fois, à 30 jours.
           </Text>
         </View>
       ) : (
@@ -320,7 +320,7 @@ export default function Lender() {
               ) : null}
               <Text style={styles.meta}>{dueText(f)}</Text>
               <Text style={styles.meta}>
-                {f.status === "repaid" ? "Recu" : "Retour attendu"} : <Text style={styles.metaStrong}>{formatXOF(f.expected_return)}</Text> (dont{" "}
+                {f.status === "repaid" ? "Reçu" : "Retour attendu"} : <Text style={styles.metaStrong}>{formatXOF(f.expected_return)}</Text> (dont{" "}
                 {formatXOF(gain)} de gain)
               </Text>
             </View>
@@ -328,12 +328,12 @@ export default function Lender() {
         })
       )}
 
-      {/* Comment ca marche */}
+      {/* Comment ça marche */}
       <View style={styles.howto}>
-        <Text style={styles.howtoTitle}>Comment ca marche</Text>
-        <Text style={styles.howtoLine}>• Vous financez une demande en entier : un pret, un emprunteur. Vous payez avec Wave ; l'emprunteur recoit les fonds sur son compte Wave.</Text>
-        <Text style={styles.howtoLine}>• A 30 jours, vous recevez le capital et la moitie des interets, sur votre compte Wave.</Text>
-        <Text style={styles.howtoLine}>• L'identite des emprunteurs reste confidentielle : seul Muti la connait.</Text>
+        <Text style={styles.howtoTitle}>Comment ça marche</Text>
+        <Text style={styles.howtoLine}>• Vous financez une demande en entier : un prêt, un emprunteur. Vous payez avec Wave ; l'emprunteur reçoit les fonds sur son compte Wave.</Text>
+        <Text style={styles.howtoLine}>• À 30 jours, vous recevez le capital et la moitié des intérêts, sur votre compte Wave.</Text>
+        <Text style={styles.howtoLine}>• L'identité des emprunteurs reste confidentielle : seul Muti la connaît.</Text>
       </View>
     </ScrollView>
     </SkeletonHandoff>

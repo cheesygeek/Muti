@@ -10,9 +10,9 @@ export function spokenXOF(amount: number): string {
 export const STATUS_LABELS: Record<string, string> = {
   requested: "En attente de financement",
   active: "Actif",
-  repaid: "Rembourse",
+  repaid: "Remboursé",
   late: "En retard",
-  cancelled: "Annule",
+  cancelled: "Annulé",
 };
 
 // Nombre de jours (arrondi au superieur) avant une echeance ISO ; negatif si depassee.

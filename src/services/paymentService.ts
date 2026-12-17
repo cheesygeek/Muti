@@ -65,19 +65,19 @@ async function openCheckout(payment: Payment): Promise<Payment> {
   } catch (err) {
     setPaymentStatus(payment.id, "failed", (err as Error).message);
     console.error("Echec de creation de la session de paiement Wave :", err);
-    throw new PaymentUnavailableError("Le paiement est momentanement indisponible. Reessayez dans un instant.");
+    throw new PaymentUnavailableError("Le paiement est momentanément indisponible. Réessayez dans un instant.");
   }
 }
 
 export async function startFundingPayment(loanId: number, lenderId: number): Promise<Payment> {
   const loan = getLoanById(loanId);
   if (!loan || loan.status !== "requested" || getFundingByLoanId(loanId)) {
-    throw new LoanNotFundableError("Cette demande de pret n'est plus disponible.");
+    throw new LoanNotFundableError("Cette demande de prêt n'est plus disponible.");
   }
   const open = getOpenIncomingPayment(loanId, "funding");
   if (open) {
     if (open.user_id === lenderId && open.checkout_url) return open;
-    throw new LoanNotFundableError("Cette demande est en cours de financement par un autre preteur.");
+    throw new LoanNotFundableError("Cette demande est en cours de financement par un autre prêteur.");
   }
   // Verification + insertion sans attente entre les deux : deux preteurs ne
   // peuvent pas ouvrir un paiement sur la meme demande en meme temps.
@@ -94,9 +94,9 @@ export async function startFundingPayment(loanId: number, lenderId: number): Pro
 
 export async function startRepaymentPayment(loanId: number, borrowerId: number): Promise<Payment> {
   const loan = getLoanById(loanId);
-  if (!loan || loan.borrower_id !== borrowerId) throw new LoanNotRepayableError("Pret introuvable.");
+  if (!loan || loan.borrower_id !== borrowerId) throw new LoanNotRepayableError("Prêt introuvable.");
   if (loan.status !== "active" && loan.status !== "late") {
-    throw new LoanNotRepayableError("Ce pret n'est pas remboursable dans son etat actuel.");
+    throw new LoanNotRepayableError("Ce prêt n'est pas remboursable dans son état actuel.");
   }
   const open = getOpenIncomingPayment(loanId, "repayment");
   if (open?.checkout_url) return open;

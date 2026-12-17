@@ -23,7 +23,7 @@ export default function VerifyEmail() {
     verifyEmail(String(token))
       .then(() => setStatus("ok"))
       .catch((err) => {
-        setError(errorMessage(err, "Verification impossible."));
+        setError(errorMessage(err, "Vérification impossible."));
         setStatus("error");
       });
   }, [token]);
@@ -35,7 +35,7 @@ export default function VerifyEmail() {
   return (
     <AuthShell title="Adresse e-mail">
       {status === "loading" ? <ActivityIndicator size="large" color={colors.primary} style={styles.spinner} /> : null}
-      {status === "ok" ? <InfoBox message="Votre adresse e-mail est confirmee. Merci !" /> : null}
+      {status === "ok" ? <InfoBox message="Votre adresse e-mail est confirmée. Merci !" /> : null}
       {status === "error" ? <ErrorBox message={error} /> : null}
       {status !== "loading" ? <Button onPress={next}>Continuer</Button> : null}
     </AuthShell>

@@ -16,11 +16,11 @@ export function getAmountDue(loan: Loan): number {
 export function repayLoan(loanId: number): Loan {
   const loan = getLoanById(loanId);
   if (!loan || (loan.status !== "active" && loan.status !== "late")) {
-    throw new LoanNotRepayableError("Ce pret n'est pas remboursable dans son etat actuel.");
+    throw new LoanNotRepayableError("Ce prêt n'est pas remboursable dans son état actuel.");
   }
   const funding = getFundingByLoanId(loanId);
   if (!funding) {
-    throw new LoanNotRepayableError("Aucun financement trouve pour ce pret.");
+    throw new LoanNotRepayableError("Aucun financement trouvé pour ce prêt.");
   }
 
   markLoanRepaid(loanId);

@@ -18,7 +18,7 @@ export function fundLoan(loanId: number, lenderId: number): Loan {
     return db.transaction(() => {
       const loan = getLoanById(loanId);
       if (!loan || loan.status !== "requested") {
-        throw new LoanNotFundableError("Cette demande de pret n'est plus disponible.");
+        throw new LoanNotFundableError("Cette demande de prêt n'est plus disponible.");
       }
       createFunding({ loanId, lenderId, amount: loan.amount });
       const dueAt = new Date(Date.now() + LOAN_TENOR_DAYS * 24 * 60 * 60 * 1000).toISOString();
@@ -28,7 +28,7 @@ export function fundLoan(loanId: number, lenderId: number): Loan {
   } catch (err) {
     if (err instanceof LoanNotFundableError) throw err;
     if ((err as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE") {
-      throw new LoanNotFundableError("Cette demande de pret n'est plus disponible.");
+      throw new LoanNotFundableError("Cette demande de prêt n'est plus disponible.");
     }
     throw err;
   }

@@ -281,7 +281,7 @@ export function ActionButton({
         disabled={inactive}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint={hold ? "Maintenez le bouton appuye pour confirmer." : undefined}
+        accessibilityHint={hold ? "Maintenez le bouton appuyé pour confirmer." : undefined}
         accessibilityState={{ disabled: !!disabled, busy: !!loading }}
         // Les lecteurs d'ecran ne peuvent pas maintenir : une activation suffit.
         accessibilityActions={hold ? [{ name: "activate" }] : undefined}

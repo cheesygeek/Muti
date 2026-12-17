@@ -23,7 +23,7 @@ devRouter.post("/loans/:id/backdate", (req, res) => {
   const loanId = parseInt(req.params.id, 10);
   const loan = getLoanById(loanId);
   if (!loan) {
-    res.status(404).json({ error: "Pret introuvable." });
+    res.status(404).json({ error: "Prêt introuvable." });
     return;
   }
   const daysAgo = typeof req.body?.daysAgo === "number" ? req.body.daysAgo : 1;

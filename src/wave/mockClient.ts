@@ -105,7 +105,7 @@ export const mockWaveClient: WaveClient = {
     const result: PayoutResult = {
       id: `pt-mock-${randomUUID().slice(0, 12)}`,
       status: blocked ? "failed" : "succeeded",
-      error: blocked ? { code: "recipient-account-blocked", message: "Compte destinataire bloque (simulation)." } : undefined,
+      error: blocked ? { code: "recipient-account-blocked", message: "Compte destinataire bloqué (simulation)." } : undefined,
     };
     payouts.set(result.id, result);
     payoutsByKey.set(p.idempotencyKey, result);

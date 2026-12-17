@@ -7,7 +7,7 @@ import { openCheckout } from "../payments";
 const LABELS: Record<Payment["kind"], string> = {
   funding: "Paiement du financement",
   repayment: "Paiement du remboursement",
-  disbursement: "Versement du pret sur votre compte Wave",
+  disbursement: "Versement du prêt sur votre compte Wave",
   lender_payout: "Versement de votre remboursement sur votre compte Wave",
 };
 
@@ -33,8 +33,8 @@ export function PaymentBanner({
           {p.checkout_url ? (
             <>
               <Text style={styles.text}>
-                Le paiement n'est pas encore confirme. Terminez-le sur Wave, ou annulez-le.
-                {mode === "mock" ? " (Mode test : simulation, aucun argent reel.)" : ""}
+                Le paiement n'est pas encore confirmé. Terminez-le sur Wave, ou annulez-le.
+                {mode === "mock" ? " (Mode test : simulation, aucun argent réel.)" : ""}
               </Text>
               <View style={styles.row}>
                 <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => openCheckout(p.checkout_url!)} accessibilityRole="button">

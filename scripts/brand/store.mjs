@@ -111,13 +111,13 @@ async function capture() {
 
     // 1. Accueil emprunteur : montant disponible en heros.
     let { page, ctx } = await openAs(ACCOUNTS.borrower.email, "/app/home");
-    await page.getByText("Demander un pret").first().waitFor();
+    await page.getByText("Demander un prêt").first().waitFor();
     await shoot(page, "01-accueil");
     await ctx.close();
 
     // 2. Demande de pret, montant saisi.
     ({ page, ctx } = await openAs(ACCOUNTS.borrower.email, "/app/loan-request"));
-    const input = page.getByLabel("Montant souhaite en FCFA");
+    const input = page.getByLabel("Montant souhaité en FCFA");
     await input.waitFor();
     await input.click();
     await input.pressSequentially("50000", { delay: 40 });
@@ -127,13 +127,13 @@ async function capture() {
 
     // 3. Espace preteur.
     ({ page, ctx } = await openAs(ACCOUNTS.lender.email, "/app/lender"));
-    await page.getByText("Demandes a financer").first().waitFor();
+    await page.getByText("Demandes à financer").first().waitFor();
     await shoot(page, "03-preteur");
     await ctx.close();
 
     // 4. Verification d'identite.
     ({ page, ctx } = await openAs(ACCOUNTS.kyc.email, "/app/kyc"));
-    await page.getByText("Verifiez votre identite").first().waitFor();
+    await page.getByText("Vérifiez votre identité").first().waitFor();
     await shoot(page, "04-kyc");
     await ctx.close();
 
