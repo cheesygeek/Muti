@@ -3,13 +3,10 @@ import {
   LOAN_MIN_AMOUNT,
   LOAN_MAX_AMOUNT,
   LOAN_TENOR_DAYS,
-  BORROWING_WINDOW_OPEN_DAY,
-  BORROWING_WINDOW_CLOSE_DAY,
 } from "../config/loanRules.js";
 import { computeInterest } from "../config/interestModel.js";
 
 export class LoanAmountOutOfBoundsError extends Error {}
-export class BorrowingWindowClosedError extends Error {}
 
 export function validateLoanAmount(amount: number): void {
   if (!Number.isInteger(amount) || amount < LOAN_MIN_AMOUNT || amount > LOAN_MAX_AMOUNT) {
@@ -19,29 +16,7 @@ export function validateLoanAmount(amount: number): void {
   }
 }
 
-// Fenetre calee sur la fin de mois (cahier des charges, section 4) : ouverte
-// du BORROWING_WINDOW_OPEN_DAY jusqu'a la fin du mois, puis du 1er jusqu'au
-// BORROWING_WINDOW_CLOSE_DAY inclus du mois suivant.
-// Pour les tests uniquement : LOAN_WINDOW_ALWAYS_OPEN=true ouvre les demandes de
-// pret toute l'annee. A retirer avant le lancement reel.
-const WINDOW_ALWAYS_OPEN = process.env.LOAN_WINDOW_ALWAYS_OPEN === "true";
-
-export function isBorrowingWindowOpen(now: Date = new Date()): boolean {
-  if (WINDOW_ALWAYS_OPEN) return true;
-  const day = now.getDate();
-  return day >= BORROWING_WINDOW_OPEN_DAY || day <= BORROWING_WINDOW_CLOSE_DAY;
-}
-
-export function validateBorrowingWindow(now: Date = new Date()): void {
-  if (!isBorrowingWindowOpen(now)) {
-    throw new BorrowingWindowClosedError(
-      `Les demandes de pret ne sont ouvertes que du ${BORROWING_WINDOW_OPEN_DAY} a la fin du mois, jusqu'au ${BORROWING_WINDOW_CLOSE_DAY} du mois suivant.`
-    );
-  }
-}
-
-export function createLoanRequest(borrowerId: number, amount: number, now: Date = new Date()): Loan {
-  validateBorrowingWindow(now);
+export function createLoanRequest(borrowerId: number, amount: number): Loan {
   validateLoanAmount(amount);
   const interestAmount = computeInterest(amount);
   return createLoan({

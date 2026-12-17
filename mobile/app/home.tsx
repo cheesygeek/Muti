@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect, Stack } from "expo-router";
 import { apiGet, apiPost } from "../src/api/client";
 import { logout as signOut } from "../src/api/auth";
 import { EmailBanner } from "../src/components/EmailBanner";
-import type { User, Loan, LoanWindowStatus, PaymentStart } from "../src/api/types";
+import type { User, Loan, PaymentStart } from "../src/api/types";
 import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
@@ -73,7 +73,6 @@ export default function Home() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loans, setLoans] = useState<Loan[]>([]);
-  const [windowStatus, setWindowStatus] = useState<LoanWindowStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [repayingId, setRepayingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,14 +87,10 @@ export default function Home() {
         router.replace("/lender");
         return;
       }
-      const [{ loans: l }, w] = await Promise.all([
-        apiGet<{ loans: Loan[] }>("/api/mobile/loans"),
-        apiGet<LoanWindowStatus>("/api/mobile/loan-window"),
-      ]);
+      const { loans: l } = await apiGet<{ loans: Loan[] }>("/api/mobile/loans");
       setUser(u);
       registerForPush();
       setLoans(l);
-      setWindowStatus(w);
       setLoadError(null);
       // Remboursement lance depuis l'app et maintenant confirme : on le fete.
       const done = await takeConfirmed("repayment", (p) => l.some((x) => x.id === p.loanId && x.status === "repaid"));
@@ -142,7 +137,8 @@ export default function Home() {
 
   const current = loans.find((l) => l.status === "active" || l.status === "late");
   const waiting = loans.find((l) => l.status === "requested");
-  const canRequest = Boolean(windowStatus?.open) && !current && !waiting;
+  // Une seule demande a la fois ; les demandes sont ouvertes en permanence.
+  const canRequest = !current && !waiting;
   const repaidLoans = loans.filter((l) => l.status === "repaid");
   const totalBorrowed = loans
     .filter((l) => l.status !== "requested" && l.status !== "cancelled")
@@ -273,15 +269,7 @@ export default function Home() {
         </View>
       ) : null}
 
-      {!windowStatus?.open ? (
-        <View style={styles.notice}>
-          <Text style={styles.noticeTitle}>Demandes fermees pour le moment</Text>
-          <Text style={styles.noticeText}>
-            Les demandes de pret ouvrent le {windowStatus?.openDay} de chaque mois, jusqu'au {windowStatus?.closeDay} du mois
-            suivant.
-          </Text>
-        </View>
-      ) : (current || waiting) && !alertLoan ? (
+      {(current || waiting) && !alertLoan ? (
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
             {current
@@ -386,7 +374,6 @@ const styles = StyleSheet.create({
   alert: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
   alertText: { ...type.body, color: colors.danger },
   notice: { backgroundColor: "#FFF4D6", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
-  noticeTitle: { ...type.label, color: "#7A5B00", marginBottom: spacing.xs },
   noticeText: { ...type.body, color: "#7A5B00", lineHeight: 22 },
 
   sectionTitle: { ...type.label, color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.sm },

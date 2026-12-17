@@ -8,11 +8,8 @@ import { isAllowedContentType, saveMediaBuffer, MAX_MEDIA_BYTES } from "../stora
 import {
   createLoanRequest,
   getBorrowerLoans,
-  isBorrowingWindowOpen,
   LoanAmountOutOfBoundsError,
-  BorrowingWindowClosedError,
 } from "../services/loanService.js";
-import { BORROWING_WINDOW_OPEN_DAY, BORROWING_WINDOW_CLOSE_DAY } from "../config/loanRules.js";
 import { getAmountDue, LoanNotRepayableError } from "../services/repaymentService.js";
 import { LoanNotFundableError } from "../services/fundingService.js";
 import {
@@ -102,12 +99,10 @@ mobileApiRouter.post(
 
 // ------------------------------------------------------------------- Commun
 
+// Les demandes sont ouvertes en permanence. Garde pour les versions de l'app
+// deja installees, qui interrogent encore cette route avant d'afficher le bouton.
 mobileApiRouter.get("/loan-window", (_req, res) => {
-  res.json({
-    open: isBorrowingWindowOpen(),
-    openDay: BORROWING_WINDOW_OPEN_DAY,
-    closeDay: BORROWING_WINDOW_CLOSE_DAY,
-  });
+  res.json({ open: true });
 });
 
 mobileApiRouter.get("/me", (req, res) => {
@@ -142,7 +137,7 @@ mobileApiRouter.post("/loans", requireRole("borrower"), requireKyc, (req, res) =
     const loan = createLoanRequest(req.auth!.userId, amount);
     res.json({ loan });
   } catch (err) {
-    if (err instanceof LoanAmountOutOfBoundsError || err instanceof BorrowingWindowClosedError) {
+    if (err instanceof LoanAmountOutOfBoundsError) {
       res.status(400).json({ error: err.message });
       return;
     }

@@ -30,11 +30,6 @@ export interface Loan {
   amount_due?: number;
 }
 
-export interface LoanWindowStatus {
-  open: boolean;
-  openDay: number;
-  closeDay: number;
-}
 
 export interface AuthResponse {
   accessToken: string;

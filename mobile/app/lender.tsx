@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect, Stack } from "expo-router";
 import { apiGet, apiPost } from "../src/api/client";
 import { logout as signOut } from "../src/api/auth";
 import { EmailBanner } from "../src/components/EmailBanner";
-import type { User, LenderRequest, LenderFunding, LoanStatus, LoanWindowStatus, PaymentStart } from "../src/api/types";
+import type { User, LenderRequest, LenderFunding, LoanStatus, PaymentStart } from "../src/api/types";
 import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
@@ -72,7 +72,6 @@ export default function Lender() {
   const [user, setUser] = useState<User | null>(null);
   const [requests, setRequests] = useState<LenderRequest[]>([]);
   const [fundings, setFundings] = useState<LenderFunding[]>([]);
-  const [windowStatus, setWindowStatus] = useState<LoanWindowStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [fundingId, setFundingId] = useState<number | null>(null);
@@ -88,15 +87,13 @@ export default function Lender() {
         router.replace("/home");
         return;
       }
-      const [{ requests: r }, { fundings: f }, w] = await Promise.all([
+      const [{ requests: r }, { fundings: f }] = await Promise.all([
         apiGet<{ requests: LenderRequest[] }>("/api/mobile/lender/requests"),
         apiGet<{ fundings: LenderFunding[] }>("/api/mobile/lender/fundings"),
-        apiGet<LoanWindowStatus>("/api/mobile/loan-window"),
       ]);
       setUser(u);
       setRequests(r);
       setFundings(f);
-      setWindowStatus(w);
       registerForPush();
       setLoadError(null);
       // Financement lance depuis l'app et maintenant confirme : on le fete.
@@ -234,11 +231,7 @@ export default function Lender() {
       {requests.length === 0 ? (
         <EmptyState
           title="Aucune demande pour l'instant"
-          text={
-            windowStatus && !windowStatus.open
-              ? `Rien à faire de votre côté : les emprunteurs peuvent demander un prêt du ${windowStatus.openDay} de chaque mois jusqu'au ${windowStatus.closeDay} du mois suivant. Les nouvelles demandes apparaîtront ici.`
-              : "Rien à faire de votre côté : les nouvelles demandes apparaissent ici dès qu'un emprunteur en fait une. Tirez pour actualiser."
-          }
+          text="Rien à faire de votre côté : les nouvelles demandes apparaissent ici dès qu'un emprunteur en fait une. Tirez pour actualiser."
         />
       ) : (
         requests.map((r) => {

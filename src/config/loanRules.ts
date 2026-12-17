@@ -5,11 +5,8 @@ export const LOAN_MIN_AMOUNT = 10_000; // XOF
 export const LOAN_MAX_AMOUNT = 100_000; // XOF
 export const LOAN_TENOR_DAYS = 30;
 
-// Fenetre d'emprunt calee sur la fin de mois (cahier des charges, section 4) :
-// du jour BORROWING_WINDOW_OPEN_DAY jusqu'a la fin du mois, puis du 1er
-// jusqu'au jour BORROWING_WINDOW_CLOSE_DAY inclus du mois suivant.
-export const BORROWING_WINDOW_OPEN_DAY = 25;
-export const BORROWING_WINDOW_CLOSE_DAY = 5;
+// Les demandes de pret sont ouvertes en permanence (la fenetre du 25 au 5 du
+// cahier des charges, section 4, a ete retiree le 2026-12-17).
 
 // Rappel automatique envoye avant l'echeance du remboursement.
 export const REMINDER_DAYS_BEFORE_DUE = 2;
