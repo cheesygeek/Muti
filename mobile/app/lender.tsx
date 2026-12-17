@@ -9,9 +9,13 @@ import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
 import { colors, spacing, type } from "../src/theme";
-import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
+import { formatXOF, spokenXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
-import { ActionButton, AccountMenu, DashboardSkeleton, SkeletonHandoff, initialsOf } from "../src/components/motion";
+import { ActionButton, AccountMenu, SkeletonHandoff, initialsOf } from "../src/components/motion";
+import { Button, EmptyState, ErrorState, LinkText, fitOneLine } from "../src/components/ui";
+import { DashboardLoading, isAuthError, loadErrorMessage } from "../src/components/screenStates";
+import { SuccessMoment } from "../src/components/SuccessMoment";
+import { rememberPayment, takeConfirmed } from "../src/successMoment";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,20 +25,26 @@ const PILL: Record<string, { bg: string; fg: string }> = {
   repaid: { bg: "#ECEFEE", fg: colors.textMuted },
 };
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, spoken }: { value: string; label: string; spoken?: string }) {
   return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
+    <View style={styles.stat} accessible accessibilityLabel={`${label} : ${spoken ?? value}`}>
+      <Text style={styles.statValue} {...fitOneLine}>
+        {value}
+      </Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
 // Montant en heros : le nombre en display, la devise a cote en label.
+// Lu "50 000 francs CFA" par les lecteurs d'ecran ; reduit plutot que coupe
+// quand la police systeme est tres grande.
 function HeroAmount({ value }: { value: number }) {
   return (
-    <View style={styles.heroAmountRow}>
-      <Text style={styles.heroValue}>{value.toLocaleString("fr-FR")}</Text>
+    <View style={styles.heroAmountRow} accessible accessibilityLabel={`${value.toLocaleString("fr-FR")} francs CFA`}>
+      <Text style={styles.heroValue} {...fitOneLine}>
+        {value.toLocaleString("fr-FR")}
+      </Text>
       <Text style={styles.heroCurrency}>XOF</Text>
     </View>
   );
@@ -67,6 +77,8 @@ export default function Lender() {
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [fundingId, setFundingId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [fundedAmount, setFundedAmount] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,8 +98,14 @@ export default function Lender() {
       setFundings(f);
       setWindowStatus(w);
       registerForPush();
-    } catch {
-      router.replace("/login");
+      setLoadError(null);
+      // Financement lance depuis l'app et maintenant confirme : on le fete.
+      const done = await takeConfirmed("funding", (p) => f.some((x) => x.loan_id === p.loanId));
+      if (done) setFundedAmount(done.amount);
+    } catch (err) {
+      // Session refusee : connexion. Reseau ou serveur en panne : ecran d'erreur.
+      if (isAuthError(err)) router.replace("/login");
+      else setLoadError(loadErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -110,6 +128,7 @@ export default function Lender() {
       const { payment } = await apiPost<PaymentStart>(`/api/mobile/lender/requests/${request.id}/fund`);
       if (payment.checkout_url) {
         pending.track();
+        await rememberPayment("funding", request.id, request.amount);
         openCheckout(payment.checkout_url);
       }
     } catch (err) {
@@ -132,8 +151,29 @@ export default function Lender() {
   const expectedGain = running.reduce((sum, f) => sum + (f.expected_return - f.amount), 0);
   const earned = fundings.filter((f) => f.status === "repaid").reduce((sum, f) => sum + (f.expected_return - f.amount), 0);
 
+  function retry() {
+    setLoadError(null);
+    load();
+  }
+
+  // Premier chargement en echec : rien a afficher d'autre que l'erreur.
+  if (loadError && !user) {
+    return (
+      <View style={styles.errorScreen}>
+        <ErrorState message={loadError} onRetry={retry} />
+      </View>
+    );
+  }
+
   return (
-    <SkeletonHandoff ready={user !== null} skeleton={<DashboardSkeleton />}>
+    <SkeletonHandoff ready={user !== null} skeleton={<DashboardLoading />}>
+    <SuccessMoment
+      visible={fundedAmount !== null}
+      title="Prêt financé"
+      amount={fundedAmount ?? 0}
+      caption="L'emprunteur reçoit les fonds sur son compte Wave. Vous serez remboursé à l'échéance, avec votre gain."
+      onContinue={() => setFundedAmount(null)}
+    />
     <Stack.Screen
       options={{
         headerShadowVisible: false,
@@ -164,7 +204,7 @@ export default function Lender() {
             : `${running.length} pret${running.length > 1 ? "s" : ""} en cours · gain attendu ${formatXOF(expectedGain)}`}
         </Text>
         <View style={styles.statsRow}>
-          <Stat value={formatXOF(earned)} label="Gains recus" />
+          <Stat value={formatXOF(earned)} spoken={spokenXOF(earned)} label="Gains recus" />
           <View style={styles.statDivider} />
           <Stat value={String(fundings.length)} label={fundings.length > 1 ? "Prets finances" : "Pret finance"} />
           <View style={styles.statDivider} />
@@ -181,17 +221,25 @@ export default function Lender() {
         </View>
       ) : null}
 
+      {/* Actualisation en echec : on garde ce qui est affiche. */}
+      {loadError ? (
+        <View style={[styles.banner, styles.bannerError]} accessibilityRole="alert">
+          <Text style={[styles.bannerText, { color: colors.danger }]}>Mise à jour impossible. {loadError}</Text>
+          <LinkText onPress={retry}>Réessayer</LinkText>
+        </View>
+      ) : null}
+
       {/* Demandes */}
       <Text style={styles.sectionTitle}>Demandes a financer</Text>
       {requests.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Aucune demande pour le moment</Text>
-          <Text style={styles.emptyText}>
-            {windowStatus && !windowStatus.open
-              ? `Les emprunteurs peuvent faire une demande du ${windowStatus.openDay} de chaque mois jusqu'au ${windowStatus.closeDay} du mois suivant. Revenez a cette periode, ou tirez pour actualiser.`
-              : "De nouvelles demandes apparaissent des qu'un emprunteur en fait une. Tirez pour actualiser."}
-          </Text>
-        </View>
+        <EmptyState
+          title="Aucune demande pour l'instant"
+          text={
+            windowStatus && !windowStatus.open
+              ? `Rien à faire de votre côté : les emprunteurs peuvent demander un prêt du ${windowStatus.openDay} de chaque mois jusqu'au ${windowStatus.closeDay} du mois suivant. Les nouvelles demandes apparaîtront ici.`
+              : "Rien à faire de votre côté : les nouvelles demandes apparaissent ici dès qu'un emprunteur en fait une. Tirez pour actualiser."
+          }
+        />
       ) : (
         requests.map((r) => {
           const confirming = confirmId === r.id;
@@ -199,8 +247,8 @@ export default function Lender() {
           return (
             <View key={r.id} style={[styles.card, styles.requestCard]}>
               <View style={styles.cardTop}>
-                <Text style={styles.amount}>{formatXOF(r.amount)}</Text>
-                <View style={styles.gainBadge}>
+                <Text style={styles.amount} accessibilityLabel={spokenXOF(r.amount)}>{formatXOF(r.amount)}</Text>
+                <View style={styles.gainBadge} accessible accessibilityLabel={`Gain : ${spokenXOF(r.lender_return)}`}>
                   <Text style={styles.gainBadgeText}>+{formatXOF(r.lender_return)}</Text>
                 </View>
               </View>
@@ -227,14 +275,19 @@ export default function Lender() {
                     loading={fundingId === r.id}
                     disabled={fundingId !== null && fundingId !== r.id}
                   />
-                  <Pressable style={styles.cancelLink} onPress={() => setConfirmId(null)} disabled={fundingId !== null} hitSlop={8}>
+                  <Pressable
+                    style={styles.cancelLink}
+                    onPress={() => setConfirmId(null)}
+                    disabled={fundingId !== null}
+                    accessibilityRole="button"
+                  >
                     <Text style={styles.cancelText}>Annuler</Text>
                   </Pressable>
                 </View>
               ) : (
-                <Pressable style={styles.mainButton} onPress={() => setConfirmId(r.id)}>
-                  <Text style={styles.mainButtonText}>Financer ce pret</Text>
-                </Pressable>
+                <View style={styles.mainButton}>
+                  <Button onPress={() => setConfirmId(r.id)}>Financer ce pret</Button>
+                </View>
               )}
             </View>
           );
@@ -257,7 +310,7 @@ export default function Lender() {
           return (
             <View key={f.id} style={styles.card}>
               <View style={styles.cardTop}>
-                <Text style={styles.amount}>{formatXOF(f.amount)}</Text>
+                <Text style={styles.amount} accessibilityLabel={spokenXOF(f.amount)}>{formatXOF(f.amount)}</Text>
                 <View style={[styles.pill, { backgroundColor: pill.bg }]}>
                   <Text style={[styles.pillText, { color: pill.fg }]}>{STATUS_LABELS[f.status] ?? f.status}</Text>
                 </View>
@@ -296,6 +349,7 @@ export default function Lender() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
+  errorScreen: { flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: colors.background },
 
   // Bloc du haut : fond plein, bord a bord, sans carte.
   hero: {
@@ -323,7 +377,8 @@ const styles = StyleSheet.create({
   },
   stat: { flex: 1 },
   statValue: { ...type.body, color: "#fff" },
-  statLabel: { ...type.label, color: "rgba(255,255,255,0.6)", marginTop: 2 },
+  // Espacement resserre : "Pret rembourse" tient sur une ligne a 320 px.
+  statLabel: { ...type.label, letterSpacing: 0.3, color: "rgba(255,255,255,0.7)", marginTop: 2 },
   statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.18)", marginHorizontal: spacing.sm },
 
   banner: { borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
@@ -365,19 +420,9 @@ const styles = StyleSheet.create({
   track: { height: 6, backgroundColor: "#ECEFEE", borderRadius: 3, overflow: "hidden", marginVertical: spacing.sm },
   trackFill: { height: 6, borderRadius: 3 },
 
-  // Bouton principal : or, pleine largeur, 56 de haut, coins de 14.
-  mainButton: {
-    backgroundColor: colors.accent,
-    height: 56,
-    borderRadius: 14,
-    alignSelf: "stretch",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: spacing.md,
-  },
-  mainButtonText: { ...type.body, fontWeight: "600", color: colors.primary },
+  mainButton: { marginTop: spacing.sm },
   cancelText: { ...type.body, color: colors.textMuted },
-  cancelLink: { alignSelf: "center", marginTop: spacing.sm, paddingVertical: spacing.xs },
+  cancelLink: { alignSelf: "center", marginTop: spacing.sm, minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   confirmBox: { marginTop: spacing.sm, backgroundColor: "#F4F6F5", borderRadius: 10, padding: spacing.md },
   confirmText: { ...type.body, color: colors.text, lineHeight: 22 },
 

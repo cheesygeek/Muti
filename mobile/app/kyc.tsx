@@ -52,7 +52,7 @@ function DocPicker({
   onPick: () => void;
 }) {
   return (
-    <Pressable style={styles.docPicker} onPress={onPick}>
+    <Pressable style={styles.docPicker} onPress={onPick} accessibilityRole="button" accessibilityLabel={doc ? `${label}, changer la photo` : `Ajouter : ${label}`}>
       {doc ? (
         <Image source={{ uri: doc.uri }} style={styles.docThumb} />
       ) : (
@@ -144,7 +144,7 @@ export default function Kyc() {
       <Button onPress={submit} loading={loading}>
         Envoyer mes documents
       </Button>
-      <Pressable style={styles.signOut} onPress={signOut}>
+      <Pressable style={styles.signOut} onPress={signOut} accessibilityRole="button">
         <Text style={styles.signOutText}>Se deconnecter</Text>
       </Pressable>
     </ScrollView>
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   stepBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
   stepNumber: { ...type.label, color: colors.primary, letterSpacing: 0 },
   stepText: { ...type.label, color: colors.textMuted },
-  signOut: { marginTop: spacing.lg, alignItems: "center" },
+  signOut: { marginTop: spacing.lg, alignSelf: "center", minHeight: 44, minWidth: 44, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   signOutText: { ...type.body, color: colors.textMuted },
   docPicker: {
     borderWidth: 1,

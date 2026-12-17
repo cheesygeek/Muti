@@ -7,14 +7,14 @@ import { colors, spacing, type } from "../theme";
 export function HomeLink({ light = false }: { light?: boolean }) {
   if (Platform.OS !== "web") return null;
   return (
-    <Pressable onPress={() => window.location.assign("/")} style={styles.link} accessibilityRole="link" hitSlop={8}>
+    <Pressable onPress={() => window.location.assign("/")} style={styles.link} accessibilityRole="link">
       <Text style={[styles.text, light && styles.textLight]}>← Retour à l'accueil</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  link: { alignSelf: "flex-start", marginBottom: spacing.lg },
+  link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginBottom: spacing.sm },
   text: { ...type.label, color: colors.primary },
   textLight: { color: "rgba(255,255,255,0.8)" },
 });

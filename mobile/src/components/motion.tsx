@@ -19,10 +19,16 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import * as Haptics from "expo-haptics";
 import { colors, spacing, type as typeScale } from "../theme";
 
 // Le pilote natif n'existe pas sur le web : Animated l'ignore avec un avertissement.
 const NATIVE = Platform.OS !== "web";
+
+// Petit retour haptique du bouton principal (rien sur le web).
+function tapFeedback() {
+  if (NATIVE) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
 
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
@@ -235,6 +241,7 @@ export function ActionButton({
           Animated.timing(scale, { toValue: 1.03, duration: 90, useNativeDriver: false }),
           Animated.spring(scale, { toValue: 1, useNativeDriver: false, speed: 30, bounciness: 8 }),
         ]).start();
+        tapFeedback();
         onPress();
       }
     });
@@ -263,7 +270,14 @@ export function ActionButton({
       <Pressable
         onPressIn={pressIn}
         onPressOut={pressOut}
-        onPress={hold ? undefined : onPress}
+        onPress={
+          hold
+            ? undefined
+            : () => {
+                tapFeedback();
+                onPress();
+              }
+        }
         disabled={inactive}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -286,7 +300,13 @@ export function ActionButton({
           {/* Barre de progression une fois le bouton replie */}
           <Animated.View style={[act.fill, { opacity: trackOpacity, backgroundColor: t.track, width: "100%" }]} />
           <Animated.View style={[act.fill, { width: progressWidth, backgroundColor: t.fill, opacity: trackOpacity }]} />
-          <Animated.Text numberOfLines={1} style={[act.label, { color: t.fg, opacity: labelOpacity }]}>
+          {/* Une ligne ; sur iOS/Android le texte se reduit plutot que d'etre coupe (grande police systeme). */}
+          <Animated.Text
+            numberOfLines={1}
+            adjustsFontSizeToFit={NATIVE}
+            minimumFontScale={0.6}
+            style={[act.label, { color: t.fg, opacity: labelOpacity }]}
+          >
             {holding ? holdLabel : label}
           </Animated.Text>
           <Animated.View style={[act.loadingRow, { opacity: loadingOpacity }]} pointerEvents="none">
@@ -311,59 +331,6 @@ const act = StyleSheet.create({
 // ---------------------------------------------------------------------------
 // Squelettes de chargement et passage de relais (skeleton handoff)
 // ---------------------------------------------------------------------------
-export function SkeletonBlock({ style }: { style?: StyleProp<ViewStyle> }) {
-  const reduced = useReducedMotion();
-  const pulse = useRef(new Animated.Value(0.55)).current;
-  useEffect(() => {
-    if (reduced) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
-        Animated.timing(pulse, { toValue: 0.55, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduced]);
-  return <Animated.View style={[skel.block, style, { opacity: pulse }]} />;
-}
-
-// Ecran squelette commun aux espaces emprunteur et preteur : il reprend la
-// forme reelle (salutation, carte verte, section, cartes) pour que le contenu
-// prenne sa place sans saut.
-export function DashboardSkeleton() {
-  return (
-    <View style={skel.screen} accessibilityLabel="Chargement" accessibilityRole="progressbar">
-      <View style={skel.hero}>
-        <SkeletonBlock style={[skel.onDark, { width: 130, height: 16 }]} />
-        <SkeletonBlock style={[skel.onDark, { width: "80%", height: 16, marginTop: 8 }]} />
-        <SkeletonBlock style={[skel.onDark, { width: 110, height: 12, marginTop: spacing.lg }]} />
-        <SkeletonBlock style={[skel.onDark, { width: 230, height: 56, marginTop: 8 }]} />
-        <SkeletonBlock style={[skel.onDark, { width: "70%", height: 12, marginTop: 10 }]} />
-        <SkeletonBlock style={[skel.onDark, { height: 56, marginTop: spacing.md, borderRadius: 14 }]} />
-        <View style={skel.statsRow}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={{ flex: 1 }}>
-              <SkeletonBlock style={[skel.onDark, { width: "70%", height: 15 }]} />
-              <SkeletonBlock style={[skel.onDark, { width: "50%", height: 10, marginTop: 6 }]} />
-            </View>
-          ))}
-        </View>
-      </View>
-      <SkeletonBlock style={{ width: 120, height: 12, marginTop: spacing.lg, marginBottom: spacing.sm }} />
-      {[0, 1].map((i) => (
-        <View key={i} style={skel.card}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <SkeletonBlock style={{ width: 120, height: 20 }} />
-            <SkeletonBlock style={{ width: 70, height: 22, borderRadius: 999 }} />
-          </View>
-          <SkeletonBlock style={{ width: "65%", height: 12, marginTop: 10 }} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
 // Tant que `ready` est faux on montre le squelette ; quand les donnees
 // arrivent, le squelette s'efface par-dessus pendant que le contenu monte
 // legerement en fondu : les deux se croisent au lieu de se remplacer d'un coup.
@@ -405,36 +372,6 @@ export function SkeletonHandoff({ ready, skeleton, children }: { ready: boolean;
     </View>
   );
 }
-
-const skel = StyleSheet.create({
-  screen: { flex: 1, padding: spacing.lg, backgroundColor: colors.background, overflow: "hidden" },
-  block: { backgroundColor: "#E2E7E5", borderRadius: 6 },
-  onDark: { backgroundColor: "rgba(255,255,255,0.16)" },
-  hero: {
-    backgroundColor: colors.primary,
-    marginHorizontal: -spacing.lg,
-    marginTop: -spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.18)",
-  },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-});
 
 // ---------------------------------------------------------------------------
 // Menu de compte qui s'ouvre depuis son bouton (origin-aware menu)
@@ -480,11 +417,13 @@ export function AccountMenu({ initials, items }: { initials: string; items: Menu
         ref={trigger}
         onPress={show}
         hitSlop={8}
-        style={({ pressed }) => [menu.avatar, pressed && { transform: [{ scale: 0.92 }] }]}
+        style={({ pressed }) => [menu.avatarHit, pressed && { transform: [{ scale: 0.92 }] }]}
         accessibilityRole="button"
         accessibilityLabel="Menu du compte"
       >
-        <Text style={menu.avatarText}>{initials}</Text>
+        <View style={menu.avatar}>
+          <Text style={menu.avatarText}>{initials}</Text>
+        </View>
       </Pressable>
       <Modal visible={open} transparent animationType="none" onRequestClose={() => hide()}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => hide()} accessibilityLabel="Fermer le menu" />
@@ -530,6 +469,14 @@ export function initialsOf(first?: string | null, last?: string | null, fallback
 }
 
 const menu = StyleSheet.create({
+  // Zone tactile de 44, rond visible de 34.
+  avatarHit: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Platform.OS === "web" ? spacing.sm : 0,
+  },
   avatar: {
     width: 34,
     height: 34,
@@ -537,7 +484,6 @@ const menu = StyleSheet.create({
     backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: Platform.OS === "web" ? spacing.md : 0,
   },
   avatarText: { ...typeScale.label, color: colors.primary, letterSpacing: 0.4 },
   panel: {

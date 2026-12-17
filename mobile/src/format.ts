@@ -2,6 +2,11 @@ export function formatXOF(amount: number): string {
   return `${amount.toLocaleString("fr-FR")} XOF`;
 }
 
+// Version lue par les lecteurs d'ecran : "50 000 francs CFA" plutot que "X O F".
+export function spokenXOF(amount: number): string {
+  return `${amount.toLocaleString("fr-FR")} francs CFA`;
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   requested: "En attente de financement",
   active: "Actif",

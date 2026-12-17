@@ -1,6 +1,33 @@
-import { useState, type ReactNode } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform, type TextInputProps, type TextStyle } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Platform,
+  type DimensionValue,
+  type TextInputProps,
+  type TextStyle,
+} from "react-native";
+import * as Haptics from "expo-haptics";
 import { colors, spacing, type } from "../theme";
+import { useReducedMotion } from "./motion";
+
+// Le pilote natif n'existe pas sur le web ; les retours haptiques non plus.
+const NATIVE = Platform.OS !== "web";
+
+// Montants sur une ligne, reduits plutot que coupes quand la police systeme
+// est tres grande. Natif seulement : sur le web, adjustsFontSizeToFit n'existe
+// pas et numberOfLines couperait le montant avec des points de suspension.
+export const fitOneLine = NATIVE ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 } : {};
+
+function tapFeedback() {
+  if (NATIVE) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
 
 // Web : retire le contour de focus du navigateur (la bordure verte le remplace).
 // "none" n'est pas dans les types de React Native, d'ou la conversion.
@@ -30,7 +57,7 @@ export function Field({ label, hint, error, ...props }: FieldProps) {
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        placeholderTextColor="#9A9A9A"
+        placeholderTextColor="#767676"
         {...props}
         style={[styles.input, focus.focused && styles.inputFocused, props.style]}
         onFocus={focus.onFocus}
@@ -50,7 +77,7 @@ export function PasswordField({ label, hint, error, ...props }: FieldProps) {
       <Text style={styles.label}>{label}</Text>
       <View style={styles.passwordRow}>
         <TextInput
-          placeholderTextColor="#9A9A9A"
+          placeholderTextColor="#767676"
           secureTextEntry={!visible}
           autoCapitalize="none"
           autoCorrect={false}
@@ -59,7 +86,12 @@ export function PasswordField({ label, hint, error, ...props }: FieldProps) {
           onFocus={focus.onFocus}
           onBlur={focus.onBlur}
         />
-        <Pressable style={styles.toggle} onPress={() => setVisible((v) => !v)} accessibilityLabel={visible ? "Masquer" : "Afficher"}>
+        <Pressable
+          style={styles.toggle}
+          onPress={() => setVisible((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+        >
           <Text style={styles.toggleText}>{visible ? "Masquer" : "Afficher"}</Text>
         </Pressable>
       </View>
@@ -68,7 +100,8 @@ export function PasswordField({ label, hint, error, ...props }: FieldProps) {
   );
 }
 
-// primary : or plein. secondary (alias historique : ghost) : contour vert, fond transparent.
+// primary : or plein, petit retour haptique au toucher.
+// secondary (alias historique : ghost) : contour vert, fond transparent.
 export function Button({
   children,
   onPress,
@@ -86,9 +119,13 @@ export function Button({
   return (
     <Pressable
       style={[styles.button, secondary && styles.buttonSecondary, (disabled || loading) && styles.buttonDisabled]}
-      onPress={onPress}
+      onPress={() => {
+        if (!secondary) tapFeedback();
+        onPress();
+      }}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
     >
       {loading ? (
         <ActivityIndicator color={colors.primary} />
@@ -119,10 +156,96 @@ export function InfoBox({ message }: { message: string | null }) {
 
 export function LinkText({ children, onPress }: { children: ReactNode; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8}>
+    <Pressable onPress={onPress} accessibilityRole="link" style={styles.linkHit}>
       <Text style={styles.link}>{children}</Text>
     </Pressable>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Etats : vide, chargement, erreur
+// ---------------------------------------------------------------------------
+
+// Bloc gris qui pulse pendant le chargement ; immobile si "Reduire les animations".
+export function Skeleton({ height, width = "100%", radius = 8 }: { height: number; width?: DimensionValue; radius?: number }) {
+  const reduced = useReducedMotion();
+  const opacity = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    if (reduced) {
+      opacity.setValue(0.7);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
+        Animated.timing(opacity, { toValue: 0.4, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduced]);
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ height, width, borderRadius: radius, backgroundColor: colors.border, opacity }}
+    />
+  );
+}
+
+function StateLayout({
+  icon,
+  tone,
+  title,
+  text,
+  actionLabel,
+  onAction,
+}: {
+  icon: string;
+  tone: "accent" | "danger";
+  title: string;
+  text?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.state} accessibilityRole={tone === "danger" ? "alert" : undefined}>
+      <View style={[styles.stateCircle, tone === "danger" && styles.stateCircleDanger]} importantForAccessibility="no">
+        <Text style={[styles.stateIcon, tone === "danger" && { color: colors.danger }]} accessibilityElementsHidden>
+          {icon}
+        </Text>
+      </View>
+      <Text style={styles.stateTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      {text ? <Text style={styles.stateText}>{text}</Text> : null}
+      {actionLabel && onAction ? (
+        <View style={styles.stateAction}>
+          <Button onPress={onAction}>{actionLabel}</Button>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function EmptyState({
+  title,
+  text,
+  actionLabel,
+  onAction,
+  icon = "✦",
+}: {
+  title: string;
+  text: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  icon?: string;
+}) {
+  return <StateLayout icon={icon} tone="accent" title={title} text={text} actionLabel={actionLabel} onAction={onAction} />;
+}
+
+export function ErrorState({ message, onRetry, title = "Chargement impossible" }: { message: string; onRetry: () => void; title?: string }) {
+  return <StateLayout icon="!" tone="danger" title={title} text={message} actionLabel="Réessayer" onAction={onRetry} />;
 }
 
 const styles = StyleSheet.create({
@@ -142,13 +265,17 @@ const styles = StyleSheet.create({
   inputFocused: { borderColor: colors.primary },
   passwordRow: { position: "relative", justifyContent: "center" },
   passwordInput: { paddingRight: 96 },
-  toggle: { position: "absolute", right: spacing.md },
+  // Zone tactile de 44 px de haut, centree dans le champ de 52.
+  toggle: { position: "absolute", right: spacing.sm, minHeight: 44, minWidth: 44, paddingHorizontal: spacing.sm, justifyContent: "center" },
   toggleText: { ...type.label, color: colors.primary },
   hint: { ...type.body, color: colors.textMuted, marginTop: spacing.xs },
   error: { ...type.body, color: colors.danger, marginTop: spacing.xs },
 
+  // minHeight plutot que height : avec une grande police systeme, le libelle
+  // passe sur deux lignes au lieu d'etre rogne.
   button: {
-    height: 56,
+    minHeight: 56,
+    paddingVertical: spacing.sm,
     borderRadius: 14,
     alignSelf: "stretch",
     alignItems: "center",
@@ -166,4 +293,22 @@ const styles = StyleSheet.create({
   infoBox: { backgroundColor: "#E3F4E8", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },
   infoBoxText: { ...type.body, color: colors.success },
   link: { ...type.body, color: colors.primary },
+  linkHit: { minHeight: 44, justifyContent: "center" },
+
+  state: { alignItems: "center", paddingVertical: spacing.xl, paddingHorizontal: spacing.md },
+  stateCircle: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    backgroundColor: colors.accentLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.lg,
+  },
+  stateCircleDanger: { backgroundColor: "#FDE7E5" },
+  stateIcon: { ...type.display, color: colors.primary, lineHeight: 64 },
+  // Exception a l'echelle : display ramene a 32 pour les titres d'etat.
+  stateTitle: { ...type.display, fontSize: 32, letterSpacing: -0.8, color: colors.primary, textAlign: "center" },
+  stateText: { ...type.body, color: colors.textMuted, textAlign: "center", marginTop: spacing.sm, maxWidth: 340 },
+  stateAction: { alignSelf: "stretch", marginTop: spacing.lg },
 });

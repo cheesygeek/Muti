@@ -9,9 +9,13 @@ import { PaymentBanner } from "../src/components/PaymentBanner";
 import { usePendingPayments } from "../src/usePendingPayments";
 import { openCheckout } from "../src/payments";
 import { colors, spacing, type } from "../src/theme";
-import { formatXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
+import { formatXOF, spokenXOF, formatDate, parseDate, daysUntil, STATUS_LABELS } from "../src/format";
 import { registerForPush } from "../src/notifications";
-import { ActionButton, AccountMenu, DashboardSkeleton, SkeletonHandoff, initialsOf } from "../src/components/motion";
+import { ActionButton, AccountMenu, SkeletonHandoff, initialsOf } from "../src/components/motion";
+import { EmptyState, ErrorState, LinkText, fitOneLine } from "../src/components/ui";
+import { DashboardLoading, isAuthError, loadErrorMessage } from "../src/components/screenStates";
+import { SuccessMoment } from "../src/components/SuccessMoment";
+import { rememberPayment, takeConfirmed } from "../src/successMoment";
 
 // Meme seuil que les rappels SMS/push envoyes par le serveur.
 const REMINDER_DAYS = 2;
@@ -24,20 +28,26 @@ const PILL: Record<string, { bg: string; fg: string }> = {
   cancelled: { bg: "#ECEFEE", fg: colors.textMuted },
 };
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, spoken }: { value: string; label: string; spoken?: string }) {
   return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
+    <View style={styles.stat} accessible accessibilityLabel={`${label} : ${spoken ?? value}`}>
+      <Text style={styles.statValue} {...fitOneLine}>
+        {value}
+      </Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
 // Montant en heros : le nombre en display, la devise a cote en label.
+// Lu "50 000 francs CFA" par les lecteurs d'ecran ; reduit plutot que coupe
+// quand la police systeme est tres grande.
 function HeroAmount({ value }: { value: number }) {
   return (
-    <View style={styles.heroAmountRow}>
-      <Text style={styles.heroValue}>{value.toLocaleString("fr-FR")}</Text>
+    <View style={styles.heroAmountRow} accessible accessibilityLabel={`${value.toLocaleString("fr-FR")} francs CFA`}>
+      <Text style={styles.heroValue} {...fitOneLine}>
+        {value.toLocaleString("fr-FR")}
+      </Text>
       <Text style={styles.heroCurrency}>XOF</Text>
     </View>
   );
@@ -67,6 +77,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [repayingId, setRepayingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [repaidAmount, setRepaidAmount] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,8 +96,14 @@ export default function Home() {
       registerForPush();
       setLoans(l);
       setWindowStatus(w);
-    } catch {
-      router.replace("/login");
+      setLoadError(null);
+      // Remboursement lance depuis l'app et maintenant confirme : on le fete.
+      const done = await takeConfirmed("repayment", (p) => l.some((x) => x.id === p.loanId && x.status === "repaid"));
+      if (done) setRepaidAmount(done.amount);
+    } catch (err) {
+      // Session refusee : connexion. Reseau ou serveur en panne : ecran d'erreur.
+      if (isAuthError(err)) router.replace("/login");
+      else setLoadError(loadErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -107,6 +125,7 @@ export default function Home() {
       const { payment } = await apiPost<PaymentStart>(`/api/mobile/loans/${loan.id}/repay`);
       if (payment.checkout_url) {
         pending.track();
+        await rememberPayment("repayment", loan.id, loan.amount_due ?? loan.amount);
         openCheckout(payment.checkout_url);
       }
     } catch (err) {
@@ -135,8 +154,29 @@ export default function Home() {
       : undefined;
   const history = loans.filter((l) => l !== current);
 
+  function retry() {
+    setLoadError(null);
+    load();
+  }
+
+  // Premier chargement en echec : rien a afficher d'autre que l'erreur.
+  if (loadError && !user) {
+    return (
+      <View style={styles.errorScreen}>
+        <ErrorState message={loadError} onRetry={retry} />
+      </View>
+    );
+  }
+
   return (
-    <SkeletonHandoff ready={user !== null} skeleton={<DashboardSkeleton />}>
+    <SkeletonHandoff ready={user !== null} skeleton={<DashboardLoading />}>
+    <SuccessMoment
+      visible={repaidAmount !== null}
+      title="Remboursement confirmé"
+      amount={repaidAmount ?? 0}
+      caption="Votre prêt est soldé. Merci de votre confiance !"
+      onContinue={() => setRepaidAmount(null)}
+    />
     <Stack.Screen
       options={{
         headerShadowVisible: false,
@@ -170,7 +210,7 @@ export default function Home() {
                   styles.heroTrackFill,
                   {
                     width: `${Math.round(progressOf(current) * 100)}%`,
-                    backgroundColor: current.status === "late" ? "#FF8A80" : colors.accent,
+                    backgroundColor: current.status === "late" ? "#FFB4AB" : colors.accent,
                   },
                 ]}
               />
@@ -198,7 +238,7 @@ export default function Home() {
           </>
         )}
         <View style={styles.statsRow}>
-          <Stat value={formatXOF(totalBorrowed)} label="Total emprunte" />
+          <Stat value={formatXOF(totalBorrowed)} spoken={spokenXOF(totalBorrowed)} label="Total emprunte" />
           <View style={styles.statDivider} />
           <Stat value={String(repaidLoans.length)} label={repaidLoans.length > 1 ? "Prets rembourses" : "Pret rembourse"} />
           <View style={styles.statDivider} />
@@ -212,6 +252,14 @@ export default function Home() {
       {error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
+
+      {/* Actualisation en echec : on garde ce qui est affiche. */}
+      {loadError ? (
+        <View style={styles.errorBox} accessibilityRole="alert">
+          <Text style={styles.errorText}>Mise à jour impossible. {loadError}</Text>
+          <LinkText onPress={retry}>Réessayer</LinkText>
         </View>
       ) : null}
 
@@ -245,14 +293,17 @@ export default function Home() {
 
       {/* Historique */}
       <Text style={styles.sectionTitle}>{current ? "Autres prets" : "Vos prets"}</Text>
-      {history.length === 0 ? (
+      {loans.length === 0 ? (
+        <EmptyState
+          title="Pas encore de prêt"
+          text="Faites une demande : un prêteur la finance, les fonds arrivent sur votre compte Wave, et vous remboursez à 30 jours."
+          actionLabel={canRequest ? "Faire une demande" : undefined}
+          onAction={canRequest ? () => router.push("/loan-request") : undefined}
+        />
+      ) : history.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{current ? "Aucun autre pret" : "Pas encore de pret"}</Text>
-          <Text style={styles.emptyText}>
-            {current
-              ? "Vos prets precedents apparaitront ici une fois rembourses."
-              : "Faites une demande : un preteur la finance, les fonds arrivent sur votre compte Wave, et vous remboursez a 30 jours."}
-          </Text>
+          <Text style={styles.emptyTitle}>Aucun autre pret</Text>
+          <Text style={styles.emptyText}>Vos prets precedents apparaitront ici une fois rembourses.</Text>
         </View>
       ) : (
         history.map((loan) => {
@@ -260,7 +311,7 @@ export default function Home() {
           return (
             <View key={loan.id} style={styles.card}>
               <View style={styles.cardTop}>
-                <Text style={styles.amount}>{formatXOF(loan.amount)}</Text>
+                <Text style={styles.amount} accessibilityLabel={spokenXOF(loan.amount)}>{formatXOF(loan.amount)}</Text>
                 <View style={[styles.pill, { backgroundColor: pill.bg }]}>
                   <Text style={[styles.pillText, { color: pill.fg }]}>{STATUS_LABELS[loan.status] ?? loan.status}</Text>
                 </View>
@@ -294,6 +345,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1, paddingBottom: spacing.xl },
+  errorScreen: { flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: colors.background },
 
   // Bloc du haut : fond plein, bord a bord, sans carte.
   hero: {
@@ -312,7 +364,8 @@ const styles = StyleSheet.create({
   heroValue: { ...type.display, color: "#fff" },
   heroCurrency: { ...type.label, color: colors.accent, marginLeft: spacing.sm },
   heroSub: { ...type.label, color: colors.accent, marginTop: spacing.xs },
-  heroSubLate: { color: "#FF8A80" },
+  // Rouge clair lisible sur le vert (5,6:1).
+  heroSubLate: { color: "#FFB4AB" },
   heroTrack: { height: 6, backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 3, overflow: "hidden", marginTop: spacing.md },
   heroTrackFill: { height: 6, borderRadius: 3 },
   statsRow: {
@@ -324,7 +377,8 @@ const styles = StyleSheet.create({
   },
   stat: { flex: 1 },
   statValue: { ...type.body, color: "#fff" },
-  statLabel: { ...type.label, color: "rgba(255,255,255,0.6)", marginTop: 2 },
+  // Espacement resserre : "Pret rembourse" tient sur une ligne a 320 px.
+  statLabel: { ...type.label, letterSpacing: 0.3, color: "rgba(255,255,255,0.7)", marginTop: 2 },
   statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.18)", marginHorizontal: spacing.sm },
 
   errorBox: { backgroundColor: "#FDE7E5", borderRadius: 10, padding: spacing.md, marginBottom: spacing.sm },

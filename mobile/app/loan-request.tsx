@@ -7,6 +7,7 @@ import { colors, spacing, type } from "../src/theme";
 import { formatDate } from "../src/format";
 import { ActionButton } from "../src/components/motion";
 import { noWebOutline } from "../src/components/ui";
+import { SuccessMoment } from "../src/components/SuccessMoment";
 
 // Correspond a src/config/interestModel.ts / loanRules.ts cote serveur.
 // Le serveur reste la source de verite - ceci n'est qu'un apercu instantane.
@@ -25,6 +26,7 @@ export default function LoanRequest() {
   const [amountText, setAmountText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
 
   const amount = parseInt(amountText.replace(/[^\d]/g, ""), 10) || 0;
   const interest = useMemo(() => Math.round(amount * BORROWER_MONTHLY_RATE), [amount]);
@@ -39,7 +41,8 @@ export default function LoanRequest() {
     setLoading(true);
     try {
       await apiPost<{ loan: Loan }>("/api/mobile/loans", { amount });
-      router.replace("/home");
+      // Meme destination qu'avant, apres l'ecran de confirmation.
+      setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Echec de la demande.");
     } finally {
@@ -49,6 +52,13 @@ export default function LoanRequest() {
 
   return (
     <View style={styles.container}>
+      <SuccessMoment
+        visible={sent}
+        title="Demande envoyée"
+        amount={amount}
+        caption="Vous serez prévenu dès qu'un prêteur la finance."
+        onContinue={() => router.replace("/home")}
+      />
       {/* Le montant demande en heros */}
       <View style={styles.hero}>
         <Text style={styles.label}>Montant souhaite</Text>
@@ -61,7 +71,7 @@ export default function LoanRequest() {
             <TextInput
               style={[styles.amountInput, styles.amountField]}
               placeholder="0"
-              placeholderTextColor={colors.border}
+              placeholderTextColor="#8C8C8C" // 3,1:1 sur le fond, seuil AA des grands textes
               keyboardType="number-pad"
               value={amountText}
               onChangeText={setAmountText}
@@ -87,7 +97,9 @@ export default function LoanRequest() {
           </View>
           <View style={[styles.previewRow, styles.previewTotalRow]}>
             <Text style={styles.previewLabel}>Total a rembourser</Text>
-            <Text style={[styles.previewValue, styles.previewTotalValue]}>{formatXOF(amount + interest)}</Text>
+            <Text style={[styles.previewValue, styles.previewTotalValue]} accessibilityLabel={`${(amount + interest).toLocaleString("fr-FR")} francs CFA`}>
+              {formatXOF(amount + interest)}
+            </Text>
           </View>
         </View>
       ) : null}

@@ -37,10 +37,10 @@ export function PaymentBanner({
                 {mode === "mock" ? " (Mode test : simulation, aucun argent reel.)" : ""}
               </Text>
               <View style={styles.row}>
-                <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => openCheckout(p.checkout_url!)}>
+                <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => openCheckout(p.checkout_url!)} accessibilityRole="button">
                   <Text style={styles.btnPrimaryText}>Reprendre le paiement</Text>
                 </Pressable>
-                <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => onCancel(p.id)}>
+                <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => onCancel(p.id)} accessibilityRole="button">
                   <Text style={styles.btnGhostText}>Annuler</Text>
                 </Pressable>
               </View>
@@ -59,8 +59,9 @@ const styles = StyleSheet.create({
   title: { ...type.label, color: "#0B5C8A", marginBottom: spacing.xs },
   text: { ...type.body, color: "#0B5C8A", lineHeight: 22 },
   row: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
-  btn: { flex: 1, borderRadius: 8, paddingVertical: 10, alignItems: "center" },
-  btnPrimary: { backgroundColor: "#1DA1F2" },
+  btn: { flex: 1, borderRadius: 8, minHeight: 44, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
+  // Bleu Wave assombri : texte blanc a 5,4:1 (le #1DA1F2 d origine plafonnait a 2,8:1).
+  btnPrimary: { backgroundColor: "#0A6EB4" },
   btnPrimaryText: { ...type.label, color: "#fff" },
   btnGhost: { backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
   btnGhostText: { ...type.label, color: colors.text },

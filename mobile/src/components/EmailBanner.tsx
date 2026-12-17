@@ -29,7 +29,7 @@ export function EmailBanner({ verified }: { verified: boolean }) {
           : "Confirmez votre adresse e-mail pour securiser votre compte."}
       </Text>
       {state !== "sent" ? (
-        <Pressable onPress={resend} disabled={state === "sending"} hitSlop={8}>
+        <Pressable onPress={resend} disabled={state === "sending"} accessibilityRole="button" style={styles.linkHit}>
           <Text style={styles.link}>{state === "sending" ? "Envoi..." : "Renvoyer l'e-mail"}</Text>
         </Pressable>
       ) : null}
@@ -41,6 +41,7 @@ export function EmailBanner({ verified }: { verified: boolean }) {
 const styles = StyleSheet.create({
   banner: { backgroundColor: "#FFF4D6", borderRadius: 10, padding: spacing.md, marginBottom: spacing.md },
   text: { ...type.body, color: "#7A5B00" },
-  link: { ...type.label, color: colors.primary, marginTop: spacing.sm },
+  link: { ...type.label, color: colors.primary },
+  linkHit: { minHeight: 44, justifyContent: "center", marginTop: spacing.xs },
   error: { ...type.body, color: colors.danger, marginTop: spacing.xs },
 });
